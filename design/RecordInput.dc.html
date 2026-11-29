@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>11월 기록하기</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<style>
+body{margin:0}
+a{color:#c4517a;text-decoration:none}a:hover{color:#9c3a5d}
+</style>
+</helmet>
+<div style="width:390px;height:844px;box-sizing:border-box;background:#ffffff;font-family:'Noto Sans KR',sans-serif;color:#22141a;display:flex;flex-direction:column;overflow:hidden">
+<div style="padding:48px 20px 12px;display:flex;flex-direction:column;gap:2px"><a href="Record.dc.html" aria-label="뒤로" style="width:44px;height:44px;display:flex;align-items:center;justify-content:center;margin-left:-12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a><h1 style="margin:0;font-family:'Gowun Batang',serif;font-size:30px;line-height:1.15;letter-spacing:-0.02em">11월 기록하기</h1><span style="font-size:14px;color:#7a6870">쓴 돈은 묶음별로 대충, 잔고는 앱에서 보이는 그대로</span></div><div style="flex:1;overflow:hidden;padding:0 20px 8px;display:flex;flex-direction:column">
+<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0 8px"><label for="realpay" style="font-size:15px;font-weight:700">실제로 받은 월급</label><span><input id="realpay" value="200" style="width:84px;height:42px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:17px;text-align:right;color:#22141a"> <span style="font-size:13px;color:#7a6870">만원</span></span></div>
+<span style="font-size:14px;font-weight:700;color:#c4517a;margin-top:4px">쓴 돈 (계획과 비교)</span>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 72px 64px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f7e1e8"><span style="font-size:15px">식비<br><span style="font-size:12px;color:#7a6870">계획 36만</span></span><input aria-label="식비 실제" value="41" style="height:40px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;text-align:right;color:#22141a"><span style="font-size:13px;font-weight:700;text-align:right;color:#1f63d6">+5 넘음</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 72px 64px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f7e1e8"><span style="font-size:15px">사람·마음<br><span style="font-size:12px;color:#7a6870">계획 25만</span></span><input aria-label="사람·마음 실제" value="25" style="height:40px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;text-align:right;color:#22141a"><span style="font-size:13px;font-weight:700;text-align:right;color:#7a6870">딱 맞음</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 72px 64px;gap:8px;align-items:center;padding:6px 0;border-top:1px solid #f7e1e8"><span style="font-size:15px">나머지 묶음<br><span style="font-size:12px;color:#7a6870">계획 79만</span></span><input aria-label="나머지 묶음 실제" value="62" style="height:40px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;text-align:right;color:#22141a"><span style="font-size:13px;font-weight:700;text-align:right;color:#e3122d">-17 아낌</span></div>
+<span style="font-size:14px;font-weight:700;color:#c4517a;margin-top:10px;display:flex;justify-content:space-between"><span>지금 잔고 (만원)</span><span style="color:#7a6870;font-weight:400">지난달보다</span></span>
+<div style="display:grid;grid-template-columns:minmax(0,1fr) 84px 58px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #f7e1e8"><span style="font-size:15px">입출금 통장<br><span style="font-size:12px;color:#7a6870">월급 통장</span></span><input aria-label="입출금 통장 잔고" value="42" style="height:40px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;text-align:right;color:#22141a"><span style="font-size:13px;font-weight:700;text-align:right;color:#1f63d6">-8</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 84px 58px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #f7e1e8"><span style="font-size:15px">비상금 통장<br><span style="font-size:12px;color:#7a6870">파킹통장</span></span><input aria-label="비상금 통장 잔고" value="141" style="height:40px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;text-align:right;color:#22141a"><span style="font-size:13px;font-weight:700;text-align:right;color:#e3122d">+3</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 84px 58px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #f7e1e8"><span style="font-size:15px">청년미래적금<br><span style="font-size:12px;color:#7a6870">적금 잔고</span></span><input aria-label="청년미래적금 잔고" value="90" style="height:40px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;text-align:right;color:#22141a"><span style="font-size:13px;font-weight:700;text-align:right;color:#e3122d">+30</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 84px 58px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #f7e1e8"><span style="font-size:15px">주식·ETF<br><span style="font-size:12px;color:#7a6870">평가금액</span></span><input aria-label="주식·ETF 잔고" value="31" style="height:40px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;text-align:right;color:#22141a"><span style="font-size:13px;font-weight:700;text-align:right;color:#1f63d6">-2</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 84px 58px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #f7e1e8"><span style="font-size:15px">연금저축 펀드<br><span style="font-size:12px;color:#7a6870">평가금액</span></span><input aria-label="연금저축 펀드 잔고" value="16" style="height:40px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;text-align:right;color:#22141a"><span style="font-size:13px;font-weight:700;text-align:right;color:#e3122d">+5.4</span></div><div style="display:grid;grid-template-columns:minmax(0,1fr) 84px 58px;gap:8px;align-items:center;padding:5px 0;border-top:1px solid #f7e1e8"><span style="font-size:15px">IRP<br><span style="font-size:12px;color:#7a6870">평가금액</span></span><input aria-label="IRP 잔고" value="0" style="height:40px;border:1px solid #f7e1e8;border-radius:10px;padding:0 8px;font:inherit;font-size:16px;text-align:right;color:#22141a"><span style="font-size:13px;font-weight:700;text-align:right;color:#7a6870">0</span></div>
+<div style="display:flex;justify-content:space-between;padding:8px 0 0;border-top:2px solid #22141a"><b style="font-size:15px">잔고 합계</b><b style="font-size:15px">320만 <span style="color:#e3122d">+28.4</span></b></div>
+</div>
+<div style="padding:4px 20px 30px"><a href="Record.dc.html" style="display:flex;align-items:center;justify-content:center;height:54px;border-radius:16px;background:#ffb8ca;color:#3a0f1e;font-size:17px;font-weight:700">저장하고 달력에 쌓기</a></div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
