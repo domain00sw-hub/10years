@@ -21,3 +21,8 @@
 - 여성 = 연한 핑크 `#FFB8CA` · 남성 = 연한 파랑 `#A9D4F5`
 - 돈이 늘어남 = 빨강, 더 씀·잔고 감소 = 파랑, 지출 막대 = 회색
 - 입력한 내용은 폰 안에만 저장
+
+## 앱 빌드
+- 화면: `src/app.tpl.html` + `src/data.js`(지출 항목) + `src/ov.js`(아르바이트 예시 금액)
+- `python3 tools/assemble.py` → `app/src/main/assets/app.html` 생성
+- `main`에 푸시하면 GitHub Actions가 APK를 만들어 릴리스(`10years.apk`)로 올려요
