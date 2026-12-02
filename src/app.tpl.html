@@ -8,11 +8,11 @@
 :root{--ink:#22141a;--mute:#7a6870;--bg:#ffffff;--paper:#ffffff;--up:#e3122d;--dn:#1f63d6;
 --sp1:#5b6473;--sp2:#b8bfca;--track:#eceef2;--off:#f6f3f4;--offt:#b9aab0;--tbg:#22141a;--tfg:#ffffff;
 --main:#ffb8ca;--on:#3a0f1e;--acc:#c4517a;--mark:#f28aa8;--top:#fff5f8;--blush:#fff0f4;--line:#f7e1e8;--card:#fffafb;
---c1:#ffe6ec;--c2:#ffcad7;--c3:#ffb8ca;--c4:#f9dc95;--c5:#e9bccb;--c6:#cfe6c0}
+--c7:#e2ddd8;--c1:#ffe6ec;--c2:#ffcad7;--c3:#ffb8ca;--c4:#f9dc95;--c5:#e9bccb;--c6:#cfe6c0}
 :root[data-g=m]{--main:#a9d4f5;--on:#0d2540;--acc:#2b6cb0;--mark:#5aa7e6;--top:#f2f8fe;--blush:#eef6fd;--line:#dbe9f5;--card:#f9fcff;
 --c1:#e3f1fc;--c2:#c3e1f8;--c3:#a9d4f5;--c4:#f9dc95;--c5:#b9c8e6;--c6:#cfe6c0}
 /* 다크모드: 눈부시지 않게 바탕은 어둡게, 핑크·파랑은 조금 밝게 (수익 빨강·손실 파랑은 그대로) */
-:root[data-t=d]{color-scheme:dark;--ink:#f4e9ee;--mute:#a8959e;--bg:#16111a;--paper:#1f1820;--up:#ff5b6e;--dn:#5c9dff;
+:root[data-t=d]{color-scheme:dark;--c7:#4a4440;--ink:#f4e9ee;--mute:#a8959e;--bg:#16111a;--paper:#1f1820;--up:#ff5b6e;--dn:#5c9dff;
 --sp1:#8f98a8;--sp2:#535b68;--track:#2b2530;--off:#2a2229;--offt:#6f6168;--tbg:#f4e9ee;--tfg:#16111a;
 --main:#f29bb4;--on:#2a0b17;--acc:#ff9cbc;--mark:#f28aa8;--top:#2a1a22;--blush:#2c1e25;--line:#3a2a32;--card:#211920;
 --c1:#5a2a3b;--c2:#7c3a52;--c3:#a14d6b;--c4:#8a6a2a;--c5:#6b4a5c;--c6:#3f5a3a}
@@ -96,12 +96,15 @@ const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;" })[c]);
 /*DATA*/
 /*OV*/
-const SERK = ["em","dep","fut","etf","pen","cus"], SERN = { em:"비상금 통장", dep:"적금·예금", fut:"청년미래적금", etf:"ETF·주식", pen:"연금저축·IRP", cus:"직접 입력" };
-const SERC = { em:"--c1", dep:"--c2", fut:"--c3", etf:"--c4", pen:"--c5", cus:"--c6" };
+const SERK = ["jeo","em","dep","fut","etf","pen","cus"], SERN = { jeo:"전세·월세 보증금", em:"비상금 통장", dep:"적금·예금", fut:"청년미래적금", etf:"ETF·주식", pen:"연금저축·IRP", cus:"직접 입력" };
+const SERC = { jeo:"--c7", em:"--c1", dep:"--c2", fut:"--c3", etf:"--c4", pen:"--c5", cus:"--c6" };
+const DEBTK = [["stu","학자금 대출","취업 후 상환은 소득에 따라 갚는 돈이 정해져요"],["jeon","청년 전세대출 (버팀목 등)","보증금으로 돌려받는 돈이라 보증금 칸에도 넣어 주세요"],["sun","햇살론유스·청년 생활자금",""],["minus","마이너스 통장","갚는 돈이 0이면 이자가 계속 붙어요"],["cred","신용대출",""],["card","카드론·할부",""],["etc","직접 입력",""]];
+const DEBTN = Object.fromEntries(DEBTK.map(([k, n]) => [k, n]));
+const debtPay0 = () => S.debts.reduce((t, x) => t + ((+x.bal || 0) > 0 ? (+x.pay || 0) : 0), 0);
 const ACC0 = ["입출금 통장","비상금 통장","청년미래적금","주식·ETF","연금저축 펀드","IRP"];
 const DEF = () => ({ v:1, done:false, job:"w", wage:10320, hours:20, tax:3.3, allow:0, gift:0, gen:"f", home:"p", inc:200, age:23, mil:0, bonus:0, grow:3, infl:2.5,
   mon:{}, irr:{}, pts:{}, ptsOn:{}, addM:{}, addI:{}, inv:{ em:0, emR:2, fut:30, futT:"g", dep:0, depR:3, etf:10, etfR:6, pen:5, penR:5, tax:16.5 }, cus:[],
-  accs:ACC0.slice(), rec:{}, start:null, theme:"a", own:{ em:0, dep:0, etf:0, pen:0, etc:0 }, ownOpen:true });
+  accs:ACC0.slice(), rec:{}, start:null, theme:"a", own:{ em:0, dep:0, etf:0, pen:0, etc:0, jeo:0 }, ownOpen:true, debts:[] });
 let S = DEF();
 try { const v = JSON.parse(localStorage.getItem("10years.v1") || "null"); if (v && v.inv) S = Object.assign(DEF(), v, { inv:Object.assign(DEF().inv, v.inv), own:Object.assign(DEF().own, v.own || {}) }); } catch(e) {}
 const save = () => { try { localStorage.setItem("10years.v1", JSON.stringify(S)); } catch(e) {} };
@@ -128,11 +131,13 @@ function calc(){
   const futAmt = futOk ? Math.min(50, +I.fut || 0) : 0, gov = I.futT === "p" ? .12 : .06;
   const cus = S.cus.reduce((t, c) => t + (+c.v || 0), 0);
   const alloc = (+I.em || 0) + futAmt + (+I.dep || 0) + (+I.etf || 0) + (+I.pen || 0) + cus;
-  const spend = mon + irr, avail = S.inc - spend + pts, left0 = avail - alloc;
+  const dp0 = debtPay0(), spend = mon + irr + dp0, avail = S.inc - spend + pts, left0 = avail - alloc;
   // 지금 내 자산에서 출발 (기타는 입출금처럼 굴림)
-  const O = S.own || {}, o = k => +O[k] || 0, own0 = o("em") + o("etc") + o("dep") + o("etf") + o("pen");
-  const B = { em:o("em") + o("etc"), dep:o("dep"), fut:0, etf:o("etf"), pen:o("pen"), cus:S.cus.map(() => 0) }; let prin = own0, penY = 0;
-  const Y = [{ t:own0, p:own0, s:{ em:B.em, dep:B.dep, fut:0, etf:B.etf, pen:B.pen, cus:0 } }];
+  const O = S.own || {}, o = k => +O[k] || 0, own0 = o("em") + o("etc") + o("dep") + o("etf") + o("pen") + o("jeo");
+  // 대출: 매달 이자 붙고 정한 만큼 갚음 (다 갚으면 그 돈은 비상금으로)
+  const D = S.debts.map(x => ({ b:+x.bal || 0, r:+x.rate || 0, p:+x.pay || 0 })), debt0 = D.reduce((t, x) => t + x.b, 0);
+  const B = { jeo:o("jeo"), em:o("em") + o("etc"), dep:o("dep"), fut:0, etf:o("etf"), pen:o("pen"), cus:S.cus.map(() => 0) }; let prin = own0 - debt0, penY = 0;
+  const Y = [{ t:own0 - debt0, p:prin, d:debt0, s:{ jeo:B.jeo, em:B.em, dep:B.dep, fut:0, etf:B.etf, pen:B.pen, cus:0 } }];
   for (let m = 1; m <= 120; m++){
     const y = Math.floor((m - 1) / 12), g = (1 + S.grow / 100) ** y, f = (1 + S.infl / 100) ** y;
     B.em *= 1 + I.emR / 1200; B.dep *= 1 + I.depR / 1200; B.fut *= 1 + 5 / 1200; B.etf *= 1 + I.etfR / 1200; B.pen *= 1 + I.penR / 1200;
@@ -140,15 +145,16 @@ function calc(){
     const fa = m <= 36 ? futAmt : 0, toDep = m > 36 ? Math.min(50, futAmt * g) : 0;
     const add = { em:(+I.em || 0) * g, dep:(+I.dep || 0) * g + toDep, etf:(+I.etf || 0) * g, pen:(+I.pen || 0) * g };
     const cA = S.cus.map(c => (+c.v || 0) * g), cs = cA.reduce((a, b) => a + b, 0);
-    const left = S.inc * g - spend * f + pts - (add.em + add.dep + fa + add.etf + add.pen + cs); if (left > 0) add.em += left;
+    let paid = 0; for (const x of D){ if (x.b <= 0) continue; x.b *= 1 + x.r / 1200; const q = Math.min(x.p, x.b); x.b -= q; paid += q; }
+    const left = S.inc * g - (spend - dp0) * f - paid + pts - (add.em + add.dep + fa + add.etf + add.pen + cs); if (left > 0) add.em += left;
     B.em += add.em; B.dep += add.dep; B.fut += fa * (1 + gov); B.etf += add.etf; B.pen += add.pen; B.cus = B.cus.map((v, i) => v + cA[i]);
-    prin += add.em + add.dep + fa + add.etf + add.pen + cs; penY += add.pen;
+    prin += add.em + add.dep + fa + add.etf + add.pen + cs + paid; penY += add.pen;
     if (m === 36){ B.dep += B.fut; B.fut = 0; }
     if (m % 12 === 0){ B.pen += Math.min(penY, 900) * I.tax / 100; penY = 0; if (S.bonus > 0){ B.dep += +S.bonus; prin += +S.bonus; }
-      const s = { em:B.em, dep:B.dep, fut:B.fut, etf:B.etf, pen:B.pen, cus:B.cus.reduce((a, b) => a + b, 0) };
-      Y.push({ t:Object.values(s).reduce((a, b) => a + b, 0), p:prin, s }); }
+      const s = { jeo:B.jeo, em:B.em, dep:B.dep, fut:B.fut, etf:B.etf, pen:B.pen, cus:B.cus.reduce((a, b) => a + b, 0) }, dl = D.reduce((t, x) => t + Math.max(0, x.b), 0);
+      Y.push({ t:Object.values(s).reduce((a, b) => a + b, 0) - dl, p:prin, d:dl, s }); }
   }
-  return { own0, monS, irrS, mon, irr, pts, spend, avail, alloc, left0, futOk, futAmt, Y, goal:Math.max(0, avail) };
+  return { own0, debt0, dp0, monS, irrS, mon, irr, pts, spend, avail, alloc, left0, futOk, futAmt, Y, goal:Math.max(0, avail) };
 }
 let R = calc();
 // ---------- 기록 계산 ----------
@@ -167,22 +173,37 @@ const ICON = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke
 function chart(el){
   const W = el.clientWidth || 340, H = 170, L = 38, T = 14, Bm = 20, pw = W - L - 8, ph = H - T - Bm, Y = R.Y;
   const pts = recKeys().map(k => ({ x:monthsBetween(S.start, k) / 12, v:recBal(S.rec[k]) })).filter(p => p.x >= 0 && p.x <= 10 && p.v > 0);
-  const mx = Math.max(...Y.map(y => y.t), ...pts.map(p => p.v), 1), step = [100,200,500,1000,2000,5000,10000,20000].find(s => mx / s <= 4) || 50000, top = Math.ceil(mx / step) * step;
+  const gross = y => y.t + (y.d || 0), mx = Math.max(...Y.map(gross), ...pts.map(p => p.v), 1), step = [100,200,500,1000,2000,5000,10000,20000].find(s => mx / s <= 4) || 50000, top = Math.ceil(mx / step) * step;
   const X = i => L + i / 10 * pw, Yv = v => T + ph - v / top * ph; let o = "", base = Y.map(() => 0);
   for (let k = 0; k <= top; k += step) o += `<line x1="${L}" x2="${W - 8}" y1="${Yv(k)}" y2="${Yv(k)}" stroke="var(--line)"/><text x="${L - 4}" y="${Yv(k) + 4}" text-anchor="end">${k >= 10000 ? k / 10000 + "억" : k ? k / 1000 + "천" : "0"}</text>`;
   for (const id of SERK){ const v = Y.map((y, i) => base[i] + y.s[id]); if (!v.some((x, i) => x > base[i] + .01)) continue;
     o += `<polygon points="${v.map((x, i) => `${X(i)},${Yv(x)}`).join(" ")} ${base.map((x, i) => `${X(i)},${Yv(x)}`).reverse().join(" ")}" fill="var(${SERC[id]})"/>`; base = v; }
+  if (Y.some(y => y.d > 0)) o += `<polyline points="${Y.map((y, i) => `${X(i)},${Yv(y.d || 0)}`).join(" ")}" fill="none" stroke="var(--dn)" stroke-width="2" stroke-dasharray="5 4"/>`;
   if (pts.length) o += `<polyline points="${pts.map(p => `${L + p.x / 10 * pw},${Yv(p.v)}`).join(" ")}" fill="none" stroke="var(--up)" stroke-width="2.5"/>` + pts.map(p => `<circle cx="${L + p.x / 10 * pw}" cy="${Yv(p.v)}" r="3.5" fill="var(--up)"/>`).join("");
   for (const i of [0, 5, 10]) o += `<text x="${X(i)}" y="${H - 4}" text-anchor="middle">${i ? i + "년" : "지금"}</text>`;
-  o += `<circle cx="${X(10)}" cy="${Yv(Y[10].t)}" r="5" fill="var(--mark)"/><circle cx="${X(5)}" cy="${Yv(Y[5].t)}" r="4.5" fill="var(--bg)" stroke="var(--mark)" stroke-width="2.5"/>`;
+  o += `<circle cx="${X(10)}" cy="${Yv(gross(Y[10]))}" r="5" fill="var(--mark)"/><circle cx="${X(5)}" cy="${Yv(gross(Y[5]))}" r="4.5" fill="var(--bg)" stroke="var(--mark)" stroke-width="2.5"/>`;
   el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="10년 자산 그래프">${o}</svg>`;
 }
-const OWNK = [["em","입출금·비상금"],["dep","예금·적금·청약"],["etf","주식·ETF"],["pen","연금저축·IRP"],["etc","기타 (현금 등)"]];
+const OWNK = [["em","입출금·비상금"],["dep","예금·적금·청약"],["etf","주식·ETF"],["pen","연금저축·IRP"],["etc","기타 (현금 등)"],["jeo","전세·월세 보증금"]];
+function debtCard(){
+  const rows = S.debts.map((x, i) => `<div class="it"><div class="row"><select data-dt="${i}" class="txt" style="flex:1" aria-label="대출 종류">${DEBTK.map(([k, n]) => `<option value="${k}" ${x.t === k ? "selected" : ""}>${n}</option>`).join("")}</select><button class="ghost" data-dx="${i}" aria-label="대출 지우기">✕</button></div>
+    ${x.t === "etc" ? `<input class="txt" style="margin-top:6px;width:100%" data-dn="${i}" value="${esc(x.n || "")}" placeholder="대출 이름">` : ""}
+    <div class="row" style="margin-top:6px;gap:6px"><label class="s" style="flex:1">남은 금액<br><input class="num" style="width:100%" type="text" inputmode="decimal" data-db="${i}" value="${+x.bal || ""}" placeholder="0"></label>
+     <label class="s" style="flex:1">금리 %<br><input class="num" style="width:100%" type="text" inputmode="decimal" data-dr="${i}" value="${x.rate === "" || x.rate == null ? "" : x.rate}" placeholder="0"></label>
+     <label class="s" style="flex:1">매달 갚는 돈<br><input class="num" style="width:100%" type="text" inputmode="decimal" data-dp="${i}" value="${+x.pay || ""}" placeholder="0"></label></div>
+    ${(DEBTK.find(d => d[0] === x.t) || [])[2] ? `<div class="s" style="margin-top:4px">${DEBTK.find(d => d[0] === x.t)[2]}</div>` : ""}</div>`).join("");
+  if (!S.ownOpen) return "";
+  return `<div class="card"><div><span class="k">내 대출</span><br><b style="font-size:20px" class="${R.debt0 ? "loss" : ""}">${R.debt0 ? "-" : ""}${won(R.debt0)}</b>${R.dp0 ? `<span class="s"> · 매달 ${m1(R.dp0)}만 갚아요</span>` : ""}</div>
+    ${rows + `<button class="btn line" id="addDebt" style="margin-top:10px">+ 대출 추가</button><div class="s" style="margin-top:6px">금액은 만원 단위예요. 매달 갚는 돈은 계획의 지출에 자동으로 들어가요.</div>`}</div>
+   <div class="tint row" style="margin-bottom:12px"><b>순자산 (자산 − 대출)</b><b class="big ${R.own0 - R.debt0 < 0 ? "loss" : ""}" style="font-size:22px;${R.own0 - R.debt0 < 0 ? "" : "color:var(--acc)"}">${won(R.own0 - R.debt0)}</b></div>`;
+}
 function ownCard(){
   const rows = OWNK.map(([k, n]) => `<div class="row it"><span>${n}</span><span><input class="num" type="text" inputmode="decimal" data-own="${k}" value="${+S.own[k] || ""}" placeholder="0"><span class="u">만원</span></span></div>`).join("");
   return `<div class="card" style="margin-top:14px"><button class="row" data-owntg="1" style="width:100%;border:0;background:none;padding:0;text-align:left">
-    <span><span class="k">지금 내 자산</span><br><b style="font-size:20px">${won(R.own0)}</b></span><span class="s">${S.ownOpen ? "접기 ▴" : "입력 ▾"}</span></button>
-    ${S.ownOpen ? rows + `<div class="s" style="margin-top:8px">지금 가진 돈에서 출발해 10년 뒤를 계산해요. 빚은 계획의 '빚 갚기'에 넣어 주세요.</div>` : ""}</div>`;
+    <span><span class="k">지금 내 자산${R.debt0 || S.debts.length ? " · 대출" : ""}</span><br><b style="font-size:20px">${S.ownOpen ? won(R.own0) : "●●● 만원"}</b></span>
+    <span class="ghost" style="display:inline-flex;align-items:center;gap:4px;font-size:14px;color:var(--acc);border-color:var(--acc)">${S.ownOpen ? "닫기 ▴" : "열기 ▾"}</span></button>
+    ${S.ownOpen ? "" : `<div class="s" style="margin-top:6px">금액을 가려 뒀어요. 열기를 누르면 보이고 고칠 수 있어요.</div>`}
+    ${S.ownOpen ? rows + `<div class="s" style="margin-top:8px">지금 가진 돈에서 출발해 10년 뒤를 계산해요. 보증금은 늘지 않고 그대로 있는 돈으로 쳐요.</div>` : ""}</div>`;
 }
 function home(){
   const Y = R.Y, g10 = Y[10].t - Y[10].p, inc = S.inc || 1, sv = Math.max(0, R.avail), lk = recKeys().filter(k => recBal(S.rec[k]) > 0).pop(), pk = lk && prevKey(lk);
@@ -190,11 +211,11 @@ function home(){
   const tot = Math.max(inc, R.mon + R.irr + sv);
   $("p-home").innerHTML = `<div class="hd" style="margin:0 -18px;padding:22px 18px 16px;background:var(--top)"><div style="flex:1">
    <div class="k">${S.age}세 · ${S.job === "w" ? "직장인" : "아르바이트"} · ${S.home === "s" ? "자취" : "본가"}</div>
-   <div class="k" style="margin-top:8px">10년 뒤 모일 돈</div><div class="big" style="font-size:40px;color:var(--acc)">${won(Y[10].t)}</div>
+   <div class="k" style="margin-top:8px">10년 뒤 모일 돈${R.debt0 ? " (대출 뺀 순자산)" : ""}</div><div class="big" style="font-size:40px;color:var(--acc)">${won(Y[10].t)}</div>
    <div class="s">원금 ${won(Y[10].p)} + <span class="${g10 >= 0 ? "gain" : "loss"}">불어난 돈 ${won(g10)}</span></div></div>
    <button class="ghost" id="goSet" aria-label="내 정보 설정" style="border:0;background:none">${ICON}</button></div>
-  ${ownCard()}
-  <div class="card"><div class="row"><span class="k">예상 · <b style="color:var(--up)">●</b> 실제 잔고</span><span class="k">5년 뒤 <b style="color:var(--ink)">${won(Y[5].t)}</b></span></div><div id="chart"></div></div>
+  ${ownCard()}${debtCard()}
+  <div class="card"><div class="row"><span class="k">예상 · <b style="color:var(--up)">●</b> 실제 잔고${R.debt0 ? ` · <b style="color:var(--dn)">┅</b> 대출` : ""}</span><span class="k">5년 뒤 <b style="color:var(--ink)">${won(Y[5].t)}</b></span></div><div id="chart"></div></div>
   <div class="row"><b>이번 달 ${S.job === "w" ? "월급" : "수입"} ${m1(S.inc)}만원</b><span class="gain">저축률 ${Math.round(sv / inc * 100)}%</span></div>
   <div class="flow"><span style="width:${R.mon / tot * 100}%;background:var(--sp1)"></span><span style="width:${R.irr / tot * 100}%;background:var(--sp2)"></span><span style="width:${sv / tot * 100}%;background:var(--mark)"></span></div>
   <div class="row s" style="margin-bottom:14px"><span>매달 ${m1(R.mon)}만</span><span>가끔 ${m1(R.irr)}만</span><span>저축 ${m1(sv)}만</span></div>
@@ -358,6 +379,8 @@ $("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; 
 document.addEventListener("click", e => {
   const t = e.target.closest("button,[data-sec],[data-rk]"); if (!t) return; const d = t.dataset;
   if (d.owntg){ S.ownOpen = !S.ownOpen; save(); home(); }
+  else if (t.id === "addDebt"){ S.debts.push({ t:"stu", n:"", bal:0, rate:"", pay:0 }); recalc(); }
+  else if (d.dx != null){ S.debts.splice(+d.dx, 1); recalc(); }
   else if (d.pt){ planTab = d.pt; plan(); }
   else if (d.st){ spTab = d.st; plan(); }
   else if (d.sec != null) openSec(+d.sec);
@@ -379,6 +402,8 @@ document.addEventListener("input", e => {
   else if (d.av) (d.av === "m" ? S.addM : S.addI)[d.a][d.j].v = v === "" ? 0 : v;
   else if (d.iv) S.inv[d.iv] = v === "" ? 0 : v;
   else if (d.own) S.own[d.own] = v === "" ? 0 : v;
+  else if (d.db != null) S.debts[d.db].bal = v === "" ? 0 : v; else if (d.dr != null) S.debts[d.dr].rate = v; else if (d.dp != null) S.debts[d.dp].pay = v === "" ? 0 : v;
+  else if (d.dn != null){ S.debts[d.dn].n = v; save(); return; }
   else if (d.cn != null) S.cus[d.cn].n = v; else if (d.cv != null) S.cus[d.cv].v = v; else if (d.cr != null) S.cus[d.cr].r = v;
   else if (d.pv != null) S.pts[d.pv] = v === "" ? 0 : v;
   else if (d.p != null) S.ptsOn[d.p] = t.checked;
@@ -391,7 +416,7 @@ document.addEventListener("input", e => {
   if ($("onb").classList.contains("on")){ const inc = document.querySelector('#onb [data-s="inc"]'); if (inc && t !== inc) inc.value = S.inc; return; }
   if ($("sheet").classList.contains("on")) refreshSheet(); else { clearTimeout(refreshT); refreshT = setTimeout(() => { const pos = $("pages").scrollTop; keepFocus(() => { all(); $("pages").scrollTop = pos; }, ".page.on"); }, 600); }
 });
-document.addEventListener("change", e => { if (e.target.dataset.p != null){ S.ptsOn[e.target.dataset.p] = e.target.checked; R = calc(); save(); all(); } });
+document.addEventListener("change", e => { if (e.target.dataset.dt != null){ S.debts[e.target.dataset.dt].t = e.target.value; recalc(); return; } if (e.target.dataset.p != null){ S.ptsOn[e.target.dataset.p] = e.target.checked; R = calc(); save(); all(); } });
 window.onBack = () => { if ($("sheet").classList.contains("on")){ closeSheet(); return true; } if (page !== "home"){ page = "home"; all(); return true; } return false; };
 addEventListener("resize", () => { if (page === "home") chart($("chart")); });
 all();
