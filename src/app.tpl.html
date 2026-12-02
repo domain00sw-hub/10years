@@ -5,11 +5,20 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>10년 자산</title>
 <style>
-:root{--ink:#22141a;--mute:#7a6870;--bg:#ffffff;--up:#e3122d;--dn:#1f63d6;
+:root{--ink:#22141a;--mute:#7a6870;--bg:#ffffff;--paper:#ffffff;--up:#e3122d;--dn:#1f63d6;
+--sp1:#5b6473;--sp2:#b8bfca;--track:#eceef2;--off:#f6f3f4;--offt:#b9aab0;--tbg:#22141a;--tfg:#ffffff;
 --main:#ffb8ca;--on:#3a0f1e;--acc:#c4517a;--mark:#f28aa8;--top:#fff5f8;--blush:#fff0f4;--line:#f7e1e8;--card:#fffafb;
 --c1:#ffe6ec;--c2:#ffcad7;--c3:#ffb8ca;--c4:#f9dc95;--c5:#e9bccb;--c6:#cfe6c0}
 :root[data-g=m]{--main:#a9d4f5;--on:#0d2540;--acc:#2b6cb0;--mark:#5aa7e6;--top:#f2f8fe;--blush:#eef6fd;--line:#dbe9f5;--card:#f9fcff;
 --c1:#e3f1fc;--c2:#c3e1f8;--c3:#a9d4f5;--c4:#f9dc95;--c5:#b9c8e6;--c6:#cfe6c0}
+/* 다크모드: 눈부시지 않게 바탕은 어둡게, 핑크·파랑은 조금 밝게 (수익 빨강·손실 파랑은 그대로) */
+:root[data-t=d]{color-scheme:dark;--ink:#f4e9ee;--mute:#a8959e;--bg:#16111a;--paper:#1f1820;--up:#ff5b6e;--dn:#5c9dff;
+--sp1:#8f98a8;--sp2:#535b68;--track:#2b2530;--off:#2a2229;--offt:#6f6168;--tbg:#f4e9ee;--tfg:#16111a;
+--main:#f29bb4;--on:#2a0b17;--acc:#ff9cbc;--mark:#f28aa8;--top:#2a1a22;--blush:#2c1e25;--line:#3a2a32;--card:#211920;
+--c1:#5a2a3b;--c2:#7c3a52;--c3:#a14d6b;--c4:#8a6a2a;--c5:#6b4a5c;--c6:#3f5a3a}
+:root[data-t=d][data-g=m]{--ink:#e8f0f8;--mute:#93a3b5;--bg:#0f141b;--paper:#161d26;--tbg:#e8f0f8;--tfg:#0f141b;--off:#1f2833;--offt:#5d6b7a;--track:#232c37;
+--main:#7fbdf0;--on:#071a2e;--acc:#8cc4f5;--mark:#5aa7e6;--top:#13212f;--blush:#172533;--line:#26384a;--card:#141c26;
+--c1:#1e3a55;--c2:#28507a;--c3:#3a6fa3;--c4:#8a6a2a;--c5:#3d4f73;--c6:#3f5a3a}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 "Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
 button,input{font:inherit;color:inherit}
@@ -19,7 +28,7 @@ h1,h2,.big{font-family:"Noto Serif KR","Nanum Myeongjo",serif;font-weight:700;le
 .page{display:none;padding:0 18px 24px}.page.on{display:block}
 .hd{padding:22px 0 10px;display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
 .hd h1{font-size:28px}.hd p{margin:2px 0 0;font-size:14px;color:var(--mute)}
-nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:#fff;padding:4px 2px calc(6px + env(safe-area-inset-bottom))}
+nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-top:1px solid var(--line);background:var(--paper);padding:4px 2px calc(6px + env(safe-area-inset-bottom))}
 nav button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0;font-size:12px;color:var(--mute);min-height:52px}
 nav button.on{color:var(--acc);font-weight:700}
 nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
@@ -29,36 +38,36 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8}
 .k{font-size:14px;color:var(--mute)}.s{font-size:13px;color:var(--mute)}
 .gain{color:var(--up);font-weight:700}.loss{color:var(--dn);font-weight:700}
 .btn{border:0;border-radius:14px;background:var(--main);color:var(--on);font-weight:700;min-height:50px;width:100%;font-size:16px}
-.btn.line{background:#fff;border:1px dashed var(--acc);color:var(--acc);min-height:44px;font-size:15px}
-.ghost{border:1px solid var(--line);background:#fff;border-radius:12px;min-height:40px;padding:0 12px}
+.btn.line{background:var(--paper);border:1px dashed var(--acc);color:var(--acc);min-height:44px;font-size:15px}
+.ghost{border:1px solid var(--line);background:var(--paper);border-radius:12px;min-height:40px;padding:0 12px}
 .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;background:var(--blush);border-radius:999px;padding:4px;margin-bottom:12px}
 .seg button{border:0;background:none;border-radius:999px;min-height:40px;font-size:15px}
 .seg button.on{background:var(--main);color:var(--on);font-weight:700}
-.num{width:84px;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;font-size:16px;background:#fff}
-.txt{flex:1;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:#fff}
+.num{width:84px;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;font-size:16px;background:var(--paper)}
+.txt{flex:1;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--paper)}
 .u{font-size:13px;color:var(--mute);margin-left:4px}
 .bar{display:block;height:8px;border-radius:4px;background:var(--blush);overflow:hidden}.bar i{display:block;height:100%;background:var(--main)}
 .flow{display:flex;height:24px;border-radius:9px;overflow:hidden;margin:8px 0 4px}
 .it{padding:10px 0;border-top:1px solid var(--line)}
 .it .tip{font-size:13px;color:var(--mute);margin-top:3px}.it .tip b{color:var(--acc)}
 .sec{display:block;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:12px 14px;margin-bottom:8px}
-.sheet{position:fixed;inset:0;background:#fff;z-index:20;display:none;flex-direction:column}
+.sheet{position:fixed;inset:0;background:var(--bg);z-index:20;display:none;flex-direction:column}
 .sheet.on{display:flex}
 .sheet .top{padding:14px 18px 8px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}
 .sheet .top h2{font-size:22px;flex:1}
 .sheet .body{flex:1;overflow-y:auto;padding:8px 18px 24px}
 .back{border:0;background:none;width:44px;height:44px;margin-left:-10px;font-size:26px;color:var(--ink)}
 .grid12{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0 4px}
-.grid12 span{height:46px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;background:#f6f3f4;color:#b9aab0}
-.grid12 .ok{background:var(--main);color:var(--on);font-weight:700}.grid12 .no{background:#fff;border:1px solid var(--line);color:var(--mute)}.grid12 .now{border:2px dashed var(--acc);color:var(--acc);font-weight:700;background:#fff}
-.chk{display:flex;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:#fff}
+.grid12 span{height:46px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;background:var(--off);color:var(--offt)}
+.grid12 .ok{background:var(--main);color:var(--on);font-weight:700}.grid12 .no{background:var(--paper);border:1px solid var(--line);color:var(--mute)}.grid12 .now{border:2px dashed var(--acc);color:var(--acc);font-weight:700;background:var(--paper)}
+.chk{display:flex;gap:12px;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:14px;margin-bottom:8px;background:var(--paper)}
 .chk input[type=checkbox]{width:24px;height:24px;accent-color:var(--mark);flex:none}
 svg text{font-size:11px;fill:var(--mute)}
 table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
 td,th{padding:8px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}td:first-child,th:first-child{text-align:left}th{color:var(--mute);font-weight:500}
 tr.hl td{background:var(--blush);font-weight:700}
-.onb{position:fixed;inset:0;background:#fff;z-index:30;overflow-y:auto;display:none}.onb.on{display:block}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#22141a;color:#fff;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}.toast.on{opacity:.92}
+.onb{position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;display:none}.onb.on{display:block}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:var(--tbg);color:var(--tfg);padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}.toast.on{opacity:.92}
 </style>
 </head>
 <body>
@@ -92,7 +101,7 @@ const SERC = { em:"--c1", dep:"--c2", fut:"--c3", etf:"--c4", pen:"--c5", cus:"-
 const ACC0 = ["입출금 통장","비상금 통장","청년미래적금","주식·ETF","연금저축 펀드","IRP"];
 const DEF = () => ({ v:1, done:false, job:"w", wage:10320, hours:20, tax:3.3, allow:0, gift:0, gen:"f", home:"p", inc:200, age:23, mil:0, bonus:0, grow:3, infl:2.5,
   mon:{}, irr:{}, pts:{}, ptsOn:{}, addM:{}, addI:{}, inv:{ em:0, emR:2, fut:30, futT:"g", dep:0, depR:3, etf:10, etfR:6, pen:5, penR:5, tax:16.5 }, cus:[],
-  accs:ACC0.slice(), rec:{}, start:null });
+  accs:ACC0.slice(), rec:{}, start:null, theme:"a" });
 let S = DEF();
 try { const v = JSON.parse(localStorage.getItem("10years.v1") || "null"); if (v && v.inv) S = Object.assign(DEF(), v, { inv:Object.assign(DEF().inv, v.inv) }); } catch(e) {}
 const save = () => { try { localStorage.setItem("10years.v1", JSON.stringify(S)); } catch(e) {} };
@@ -142,6 +151,9 @@ let R = calc();
 // ---------- 기록 계산 ----------
 const recKeys = () => Object.keys(S.rec).sort();
 const recSpent = r => Object.values(r.sp || {}).reduce((a, b) => a + (+b || 0), 0);
+const recMonSp = r => Object.entries(r.sp || {}).filter(([k]) => k[0] !== "i").reduce((a, [, b]) => a + (+b || 0), 0);
+const recIrrSp = r => Object.entries(r.sp || {}).filter(([k]) => k[0] === "i").reduce((a, [, b]) => a + (+b || 0), 0);
+const irrYear = (y, a) => recKeys().filter(k => k.startsWith(y)).reduce((t, k) => t + (+(S.rec[k].sp || {})["i" + a] || 0), 0);
 const recBal = r => Object.values(r.bal || {}).reduce((a, b) => a + (+b || 0), 0);
 const recSaved = r => (+r.pay || 0) - recSpent(r);
 const prevKey = k => { const ks = recKeys().filter(x => x < k); return ks[ks.length - 1]; };
@@ -159,7 +171,7 @@ function chart(el){
     o += `<polygon points="${v.map((x, i) => `${X(i)},${Yv(x)}`).join(" ")} ${base.map((x, i) => `${X(i)},${Yv(x)}`).reverse().join(" ")}" fill="var(${SERC[id]})"/>`; base = v; }
   if (pts.length) o += `<polyline points="${pts.map(p => `${L + p.x / 10 * pw},${Yv(p.v)}`).join(" ")}" fill="none" stroke="var(--up)" stroke-width="2.5"/>` + pts.map(p => `<circle cx="${L + p.x / 10 * pw}" cy="${Yv(p.v)}" r="3.5" fill="var(--up)"/>`).join("");
   for (const i of [0, 5, 10]) o += `<text x="${X(i)}" y="${H - 4}" text-anchor="middle">${i ? i + "년" : "지금"}</text>`;
-  o += `<circle cx="${X(10)}" cy="${Yv(Y[10].t)}" r="5" fill="var(--mark)"/><circle cx="${X(5)}" cy="${Yv(Y[5].t)}" r="4.5" fill="#fff" stroke="var(--mark)" stroke-width="2.5"/>`;
+  o += `<circle cx="${X(10)}" cy="${Yv(Y[10].t)}" r="5" fill="var(--mark)"/><circle cx="${X(5)}" cy="${Yv(Y[5].t)}" r="4.5" fill="var(--bg)" stroke="var(--mark)" stroke-width="2.5"/>`;
   el.innerHTML = `<svg width="${W}" height="${H}" role="img" aria-label="10년 자산 그래프">${o}</svg>`;
 }
 function home(){
@@ -173,7 +185,7 @@ function home(){
    <button class="ghost" id="goSet" aria-label="내 정보 설정" style="border:0;background:none">${ICON}</button></div>
   <div class="card" style="margin-top:14px"><div class="row"><span class="k">예상 · <b style="color:var(--up)">●</b> 실제 잔고</span><span class="k">5년 뒤 <b style="color:var(--ink)">${won(Y[5].t)}</b></span></div><div id="chart"></div></div>
   <div class="row"><b>이번 달 ${S.job === "w" ? "월급" : "수입"} ${m1(S.inc)}만원</b><span class="gain">저축률 ${Math.round(sv / inc * 100)}%</span></div>
-  <div class="flow"><span style="width:${R.mon / tot * 100}%;background:#5b6473"></span><span style="width:${R.irr / tot * 100}%;background:#b8bfca"></span><span style="width:${sv / tot * 100}%;background:var(--mark)"></span></div>
+  <div class="flow"><span style="width:${R.mon / tot * 100}%;background:var(--sp1)"></span><span style="width:${R.irr / tot * 100}%;background:var(--sp2)"></span><span style="width:${sv / tot * 100}%;background:var(--mark)"></span></div>
   <div class="row s" style="margin-bottom:14px"><span>매달 ${m1(R.mon)}만</span><span>가끔 ${m1(R.irr)}만</span><span>저축 ${m1(sv)}만</span></div>
   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
    <div class="tint"><div class="s">비상금 목표 (생활비 3개월)</div><b>${m1(emNow)} / ${m1(goalM)}만</b><span class="bar" style="margin:6px 0"><i style="width:${Math.min(100, emNow / (goalM || 1) * 100)}%"></i></span><div class="s">${lk ? "기록한 잔고 기준" : "기록하면 채워져요"}</div></div>
@@ -194,7 +206,7 @@ function plan(){
     h += data.map((d, a) => [d, a]).sort((x, y) => tots[y[1]] - tots[x[1]]).map(([[n, subs], a]) => `<button class="sec" data-sec="${a}"><span class="row"><b>${n}</b><b>${m1(tots[a])}만원${spTab === "i" ? "/년" : ""}</b></span>
       <span class="s" style="display:block;margin:2px 0 6px">${subs.flatMap(s => s[1]).filter(vis).slice(0, 3).map(i => i[0]).join(" · ")}</span><span class="bar" style="height:5px"><i style="width:${tots[a] / mx * 100}%"></i></span></button>`).join("");
   } else {
-    const I = S.inv, f = (k, l, u) => `<div class="row" style="margin-top:8px"><span>${l}</span><span><input class="num" type="number" inputmode="decimal" data-iv="${k}" value="${I[k]}"><span class="u">${u}</span></span></div>`;
+    const I = S.inv, f = (k, l, u) => `<div class="row" style="margin-top:8px"><span>${l}</span><span><input class="num" type="text" inputmode="decimal" data-iv="${k}" value="${I[k]}"><span class="u">${u}</span></span></div>`;
     h += R.left0 < 0 ? `<div class="tint" style="margin-bottom:12px">쓸 수 있는 돈보다 <b class="loss">${m1(-R.left0)}만원</b> 많이 정했어요.</div>`
       : `<div class="tint row" style="margin-bottom:12px"><span>쓸 수 있는 돈 <b>${m1(R.avail)}만</b> 중<br>정하고 남는 돈 (비상금으로)</span><b class="gain" style="font-size:22px">${m1(R.left0)}만</b></div>`;
     const acc = (t, note, body) => `<div class="card"><b style="font-size:17px">${t}</b><div class="s" style="margin-top:2px">${note}</div>${body}</div>`;
@@ -203,20 +215,20 @@ function plan(){
     h += acc("연금저축·IRP", `연 900만원까지 넣은 돈의 ${I.tax}% 환급 · 55세 전에 꺼내면 16.5% 세금`, f("pen", "매달 넣는 돈", "만원") + f("penR", "예상 수익률", "%/년") + `<div class="seg" style="margin:10px 0 0"><button data-tax="16.5" class="${I.tax == 16.5 ? "on" : ""}">환급 16.5%</button><button data-tax="13.2" class="${I.tax == 13.2 ? "on" : ""}">13.2% (총급여 5,500만 초과)</button></div>`);
     h += acc("적금·예금", "목적별로 통장을 나눠요 (여행·경조사·목돈)", f("dep", "매달 넣는 돈", "만원") + f("depR", "금리", "%/년"));
     h += acc("비상금 통장 (파킹)", `목표: 생활비 3개월 ${m1(R.spend * 3)}만원 · 남는 돈도 여기로`, f("em", "매달 넣는 돈", "만원") + f("emR", "금리", "%/년"));
-    h += `<div class="card"><b style="font-size:17px">직접 입력</b><div class="s">주택청약, 다른 적금, 금 등</div>` + S.cus.map((c, i) => `<div class="row" style="margin-top:8px"><input class="txt" data-cn="${i}" value="${esc(c.n)}" aria-label="상품 이름"><input class="num" style="width:64px" type="number" data-cv="${i}" value="${c.v}" aria-label="매달"><input class="num" style="width:54px" type="number" data-cr="${i}" value="${c.r}" aria-label="수익률"><button class="ghost" data-cx="${i}" aria-label="빼기">✕</button></div>`).join("") + `<div class="s" style="margin-top:6px">${S.cus.length ? "이름 · 매달(만원) · 수익률(%)" : ""}</div><button class="btn line" id="addC" style="margin-top:8px">＋ 상품 추가</button></div>`;
+    h += `<div class="card"><b style="font-size:17px">직접 입력</b><div class="s">주택청약, 다른 적금, 금 등</div>` + S.cus.map((c, i) => `<div class="row" style="margin-top:8px"><input class="txt" data-cn="${i}" value="${esc(c.n)}" aria-label="상품 이름"><input class="num" style="width:64px" type="text" inputmode="decimal" data-cv="${i}" value="${c.v}" aria-label="매달"><input class="num" style="width:54px" type="text" inputmode="decimal" data-cr="${i}" value="${c.r}" aria-label="수익률"><button class="ghost" data-cx="${i}" aria-label="빼기">✕</button></div>`).join("") + `<div class="s" style="margin-top:6px">${S.cus.length ? "이름 · 매달(만원) · 수익률(%)" : ""}</div><button class="btn line" id="addC" style="margin-top:8px">＋ 상품 추가</button></div>`;
   }
   p.innerHTML = h;
 }
 function openSec(a){
   const data = spTab === "m" ? MON : IRR, box = spTab === "m" ? S.mon : S.irr, add = spTab === "m" ? S.addM : S.addI, u = spTab === "m" ? "만원" : "만원/년";
   sheetCtx = () => openSec(a);
-  let h = data[a][1].map(([bn, items], b) => `<div style="font-weight:700;color:var(--acc);margin-top:12px">${bn}</div>` + items.map((it, c) => vis(it) ? `<div class="it"><div class="row"><span>${it[0]}</span><span><input class="num" type="number" inputmode="decimal" data-box="${spTab}" data-k="${a}-${b}-${c}" value="${amt(box, `${a}-${b}-${c}`, it)}"><span class="u">${u}</span></span></div><div class="tip"><b>아끼는 법</b> · ${it[3]}</div></div>` : "").join("")).join("");
-  h += `<div style="font-weight:700;color:var(--acc);margin-top:14px">내가 추가한 항목</div>` + (add[a] || []).map((x, j) => `<div class="row it"><input class="txt" data-an="${spTab}" data-a="${a}" data-j="${j}" value="${esc(x.n)}" placeholder="항목 이름" aria-label="항목 이름"><input class="num" style="width:70px" type="number" data-av="${spTab}" data-a="${a}" data-j="${j}" value="${x.v}" aria-label="금액"><button class="ghost" data-ax="${spTab}" data-a="${a}" data-j="${j}" aria-label="빼기">✕</button></div>`).join("") + `<button class="btn line" data-aadd="${spTab}" data-a="${a}" style="margin-top:10px">＋ 항목 추가</button>`;
+  let h = data[a][1].map(([bn, items], b) => `<div style="font-weight:700;color:var(--acc);margin-top:12px">${bn}</div>` + items.map((it, c) => vis(it) ? `<div class="it"><div class="row"><span>${it[0]}</span><span><input class="num" type="text" inputmode="decimal" data-box="${spTab}" data-k="${a}-${b}-${c}" value="${amt(box, `${a}-${b}-${c}`, it)}"><span class="u">${u}</span></span></div><div class="tip"><b>아끼는 법</b> · ${it[3]}</div></div>` : "").join("")).join("");
+  h += `<div style="font-weight:700;color:var(--acc);margin-top:14px">내가 추가한 항목</div>` + (add[a] || []).map((x, j) => `<div class="row it"><input class="txt" data-an="${spTab}" data-a="${a}" data-j="${j}" value="${esc(x.n)}" placeholder="항목 이름" aria-label="항목 이름"><input class="num" style="width:70px" type="text" inputmode="decimal" data-av="${spTab}" data-a="${a}" data-j="${j}" value="${x.v}" aria-label="금액"><button class="ghost" data-ax="${spTab}" data-a="${a}" data-j="${j}" aria-label="빼기">✕</button></div>`).join("") + `<button class="btn line" data-aadd="${spTab}" data-a="${a}" style="margin-top:10px">＋ 항목 추가</button>`;
   openSheet(`${data[a][0]} ${m1((spTab === "m" ? R.monS : R.irrS)[a])}만원${spTab === "i" ? "/년" : ""}`, h);
 }
 // ---------- 기록 ----------
 function rec(){
-  const cur = S.rec[NOW], spent = cur ? recSpent(cur) : 0, saved = cur ? recSaved(cur) : 0, goal = R.goal, y = NOW.slice(0, 4);
+  const cur = S.rec[NOW], spent = cur ? recMonSp(cur) : 0, irrNow = cur ? recIrrSp(cur) : 0, irrY = IRR.reduce((t, _, a) => t + irrYear(NOW.slice(0, 4), a), 0), saved = cur ? recSaved(cur) : 0, goal = R.goal, y = NOW.slice(0, 4);
   const d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
   const cells = Array.from({ length:12 }, (_, i) => { const k = `${y}-${String(i + 1).padStart(2, "0")}`, r = S.rec[k];
     const st = k === NOW ? (r && r.pay ? (recSaved(r) >= goal ? "ok" : "now") : "now") : r && r.pay ? (recSaved(r) >= goal ? "ok" : "no") : "";
@@ -228,7 +240,9 @@ function rec(){
    <div class="row" style="margin-top:8px;font-size:14px"><span>저축 목표 ${m1(goal)}만</span><b>${m1(Math.max(0, saved))}만 · ${goal ? Math.round(Math.max(0, saved) / goal * 100) : 0}%</b></div>
    <span class="bar" style="height:10px;margin:4px 0 8px"><i style="width:${goal ? Math.min(100, Math.max(0, saved) / goal * 100) : 0}%"></i></span>
    <div class="row" style="font-size:14px"><span>지출 계획 ${m1(R.mon)}만</span><b>${m1(spent)}만 썼어요</b></div>
-   <span class="bar" style="height:10px;margin:4px 0 12px;background:#eceef2"><i style="width:${Math.min(100, spent / (R.mon || 1) * 100)}%;background:#5b6473"></i></span>
+   <span class="bar" style="height:10px;margin:4px 0 8px;background:var(--track)"><i style="width:${Math.min(100, spent / (R.mon || 1) * 100)}%;background:var(--sp1)"></i></span>
+   <div class="row" style="font-size:14px"><span>비정기 지출 1년 계획 ${m1(R.irr * 12)}만</span><b>올해 ${m1(irrY)}만${irrNow ? ` · 이번 달 ${m1(irrNow)}만` : ""}</b></div>
+   <span class="bar" style="height:10px;margin:4px 0 12px;background:var(--track)"><i style="width:${Math.min(100, irrY / (R.irr * 12 || 1) * 100)}%;background:var(--sp2)"></i></span>
    <button class="btn" data-rk="${NOW}">${+NOW.slice(5)}월 기록하기</button></div>
   <div class="row"><b>${y}년 목표 달성</b>${streak() ? `<span class="gain">${streak()}달 연속 달성</span>` : ""}</div>
   <div class="grid12">${cells}</div><div class="s" style="margin-bottom:12px">달성 = 실제 수입 − 쓴 돈이 저축 목표 이상</div>
@@ -239,13 +253,16 @@ function openRec(k){
   const r = S.rec[k] || { pay:"", sp:{}, bal:{} }, pk = prevKey(k), pr = pk ? S.rec[pk] : null;
   const shift = n => { const [yy, mm] = k.split("-").map(Number), d = new Date(yy, mm - 1 + n, 1); return ymOf(d); };
   const spRows = MON.map(([n], a) => { const v = r.sp[a], d = v === "" || v == null ? null : +v - R.monS[a];
-    return `<div class="row it"><span>${n}<br><span class="s">계획 ${m1(R.monS[a])}만</span></span><span style="display:flex;align-items:center;gap:8px"><input class="num" type="number" inputmode="decimal" data-rs="${a}" value="${v == null ? "" : v}" placeholder="${m1(R.monS[a])}"><b style="width:58px;text-align:right;font-size:13px" class="${d == null ? "s" : d > 0 ? "loss" : d < 0 ? "gain" : "s"}">${d == null ? "" : d > 0 ? "+" + m1(d) + " 넘음" : d < 0 ? m1(-d) + " 아낌" : "딱 맞음"}</b></span></div>`; }).join("");
+    return `<div class="row it"><span>${n}<br><span class="s">계획 ${m1(R.monS[a])}만</span></span><span style="display:flex;align-items:center;gap:8px"><input class="num" type="text" inputmode="decimal" data-rs="${a}" value="${v == null ? "" : v}" placeholder="${m1(R.monS[a])}"><b style="width:58px;text-align:right;font-size:13px" class="${d == null ? "s" : d > 0 ? "loss" : d < 0 ? "gain" : "s"}">${d == null ? "" : d > 0 ? "+" + m1(d) + " 넘음" : d < 0 ? m1(-d) + " 아낌" : "딱 맞음"}</b></span></div>`; }).join("");
+  const yr = k.slice(0, 4), irrRows = IRR.map(([n], a) => { const key = "i" + a, v = r.sp[key], used = irrYear(yr, a), plan = R.irrS[a];
+    return `<div class="row it"><span>${n}<br><span class="s">1년 계획 ${m1(plan)}만 · 올해 ${m1(used)}만</span></span><span style="display:flex;align-items:center;gap:8px"><input class="num" type="text" inputmode="decimal" data-rs="${key}" value="${v == null ? "" : v}" placeholder="0"><b style="width:58px;text-align:right;font-size:13px" class="${used > plan ? "loss" : "s"}">${used > plan ? "+" + m1(used - plan) + " 넘음" : ""}</b></span></div>`; }).join("");
   const balRows = S.accs.map((n, i) => { const v = r.bal[n], pv = pr ? +pr.bal[n] || 0 : null, d = v === "" || v == null || pv == null ? null : +v - pv;
-    return `<div class="row it"><span>${esc(n)}</span><span style="display:flex;align-items:center;gap:8px"><input class="num" type="number" inputmode="decimal" data-rb="${i}" value="${v == null ? "" : v}" placeholder="0"><b style="width:46px;text-align:right;font-size:13px" class="${d == null || d === 0 ? "s" : d > 0 ? "gain" : "loss"}">${d == null ? "" : sg(d)}</b></span></div>`; }).join("");
+    return `<div class="row it"><span>${esc(n)}</span><span style="display:flex;align-items:center;gap:8px"><input class="num" type="text" inputmode="decimal" data-rb="${i}" value="${v == null ? "" : v}" placeholder="0"><b style="width:46px;text-align:right;font-size:13px" class="${d == null || d === 0 ? "s" : d > 0 ? "gain" : "loss"}">${d == null ? "" : sg(d)}</b></span></div>`; }).join("");
   const tb = recBal(r), db = pr ? tb - recBal(pr) : null;
   openSheet(`${k.replace("-", "년 ")}월 기록`, `<div class="row" style="margin:6px 0 4px"><button class="ghost" data-rk="${shift(-1)}">‹ 지난달</button>${k < NOW ? `<button class="ghost" data-rk="${shift(1)}">다음 달 ›</button>` : ""}</div>
-   <div class="row it"><b>실제로 받은 ${S.job === "w" ? "월급" : "수입"}</b><span><input class="num" type="number" inputmode="decimal" data-rp="1" value="${r.pay}" placeholder="${m1(S.inc)}"><span class="u">만원</span></span></div>
-   <div style="font-weight:700;color:var(--acc);margin-top:14px">쓴 돈 (묶음별로 대충) · 만원</div>${spRows}
+   <div class="row it"><b>실제로 받은 ${S.job === "w" ? "월급" : "수입"}</b><span><input class="num" type="text" inputmode="decimal" data-rp="1" value="${r.pay}" placeholder="${m1(S.inc)}"><span class="u">만원</span></span></div>
+   <div style="font-weight:700;color:var(--acc);margin-top:14px">매달 쓰는 돈 (묶음별로 대충) · 만원</div>${spRows}
+   <div style="font-weight:700;color:var(--acc);margin-top:14px">비정기 지출 · 이번 달에 쓴 것만 (만원)</div><div class="s">선물·경조사·여행처럼 가끔 나가는 돈이에요. 없으면 비워 두세요.</div>${irrRows}
    <div class="row it"><b>쓴 돈 합계</b><b>${m1(recSpent(r))}만 · 모은 돈 <span class="${recSaved(r) >= R.goal ? "gain" : "loss"}">${m1(recSaved(r))}만</span></b></div>
    <div style="font-weight:700;color:var(--acc);margin-top:14px">지금 잔고 · 앱에 보이는 그대로 (만원)</div>${balRows}
    <div class="row" style="margin-top:6px"><input class="txt" id="newAcc" placeholder="통장·계좌 추가 (예: 주택청약)" aria-label="통장 추가"><button class="ghost" id="addAcc">추가</button></div>
@@ -260,7 +277,7 @@ let curRec = null;
 function saveP(){
   $("p-save").innerHTML = `<div class="hd"><div><h1>아끼기</h1><p>상품권·포인트로 아낀 돈은 비상금으로 들어가요</p></div></div>
   <div class="tint row" style="margin-bottom:12px"><span>한 달에 아끼는 돈<br><span class="s">1년이면 ${m1(R.pts * 12)}만원</span></span><b class="gain" style="font-size:26px">+${m1(R.pts)}만</b></div>` +
-  PTS.map((p, i) => `<label class="chk"><input type="checkbox" data-p="${i}" ${S.ptsOn[i] !== false ? "checked" : ""}><span style="flex:1"><b style="font-size:15px">${p[0]}</b><br><span class="s">${p[2]}</span></span><span><input class="num" style="width:62px" type="number" inputmode="decimal" data-pv="${i}" value="${S.pts[i] != null ? S.pts[i] : p[1]}" aria-label="${p[0]} 금액"><span class="u">만</span></span></label>`).join("");
+  PTS.map((p, i) => `<label class="chk"><input type="checkbox" data-p="${i}" ${S.ptsOn[i] !== false ? "checked" : ""}><span style="flex:1"><b style="font-size:15px">${p[0]}</b><br><span class="s">${p[2]}</span></span><span><input class="num" style="width:62px" type="text" inputmode="decimal" data-pv="${i}" value="${S.pts[i] != null ? S.pts[i] : p[1]}" aria-label="${p[0]} 금액"><span class="u">만</span></span></label>`).join("");
 }
 let futY = 5;
 function fut(){
@@ -279,21 +296,30 @@ function openSheet(t, h){ $("sheetT").textContent = t; $("sheetB").innerHTML = h
 function closeSheet(){ $("sheet").classList.remove("on"); sheetCtx = null; curRec = null; all(); }
 $("sheetBack").onclick = closeSheet;
 const segH = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-set="${k}" data-v="${v}" class="${S[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
-const fld = (k, l, u, note) => `<div class="row it"><span>${l}${note ? `<br><span class="s">${note}</span>` : ""}</span><span><input class="num" type="number" inputmode="decimal" data-s="${k}" value="${S[k]}" ${k === "inc" && S.job !== "w" ? "readonly" : ""}><span class="u">${u}</span></span></div>`;
+const fld = (k, l, u, note) => `<div class="row it"><span>${l}${note ? `<br><span class="s">${note}</span>` : ""}</span><span><input class="num" type="text" inputmode="decimal" data-s="${k}" value="${S[k]}" ${k === "inc" && S.job !== "w" ? "readonly" : ""}><span class="u">${u}</span></span></div>`;
 function infoHtml(){
   return `<div class="k" style="margin-top:8px">성별</div>${segH("gen", [["f","여성"],["m","남성"]])}
   <div class="k">지금 나는</div>${segH("job", [["w","직장인"],["a","아르바이트"]])}
   <div class="k">사는 곳</div>${segH("home", [["p","본가"],["s","자취"]])}
   ${S.job === "w" ? fld("inc", "세후 월급", "만원") + fld("bonus", "상여·성과급 (1년)", "만원") :
-    fld("wage", "시급", "원", "2026년 최저시급 10,320원") + fld("hours", "일주일 근무 시간", "시간", "주 15시간 이상이면 주휴수당 포함") + fld("tax", "떼는 세금·보험", "%", "3.3%가 많아요") + fld("allow", "용돈·장학금·지원금 (매달)", "만원") + fld("gift", "명절·생일 용돈 (1년)", "만원") + fld("inc", "한 달 수입 (자동)", "만원")}
+    fld("wage", "시급", "원", "2026년 최저시급 10,320원") + fld("hours", "일주일 근무 시간", "시간", "주 15시간 이상이면 주휴수당 포함") + fld("tax", "떼는 세금·보험", "%", "3.3%가 많아요") + fld("allow", "용돈 (매달)", "만원") + fld("gift", "명절·생일 용돈 (1년)", "만원") + fld("inc", "한 달 수입 (자동)", "만원")}
   ${fld("age", "나이 (만)", "세")}${S.gen === "m" ? fld("mil", "군 복무 기간", "년", "청년 상품 나이 기준이 늘어나요") : ""}`;
 }
 function openSettings(){
   sheetCtx = openSettings;
-  openSheet("내 정보", infoHtml() + fld("grow", "월급 오르는 속도", "%/년") + fld("infl", "물가 오르는 속도", "%/년") +
-    `<button class="btn line" id="resetP" style="margin-top:16px">지출·굴리기 계획을 예시 금액으로 되돌리기</button><button class="btn line" id="wipe" style="margin-top:8px;border-color:var(--dn);color:var(--dn)">모든 기록 지우기</button>`);
+  openSheet("내 정보", `<div class="k" style="margin-top:8px">화면</div>${segH("theme", [["a","폰 설정 따라"],["l","밝게"],["d","어둡게"]])}` +
+    infoHtml() + fld("grow", "월급 오르는 속도", "%/년") + fld("infl", "물가 오르는 속도", "%/년") +
+    `<div class="k" style="margin-top:22px">되돌리기 · 지우기</div>
+    <button class="btn line" id="resetP" style="margin-top:6px">계획만 예시 금액으로 되돌리기</button>
+    <p class="s" style="margin:4px 2px 0">지출 계획·굴리기 계획만 처음 예시로 돌아가요. 내 정보와 매달 기록은 그대로예요.</p>
+    <button class="btn line" id="wipe" style="margin-top:12px">매달 기록만 지우기</button>
+    <p class="s" style="margin:4px 2px 0">기록 탭에 쌓은 월급·지출·잔고만 지워요. 계획과 내 정보는 그대로예요.</p>
+    <button class="btn line" id="factory" style="margin-top:12px;border-style:solid;border-color:var(--dn);color:var(--dn)">처음부터 다시 시작 (전부 지우기)</button>
+    <p class="s" style="margin:4px 2px 0">앱을 처음 깔았을 때처럼 모두 지우고 '처음 시작' 화면으로 돌아가요.</p>`);
   $("resetP").onclick = () => { S.mon = {}; S.irr = {}; S.addM = {}; S.addI = {}; S.pts = {}; S.ptsOn = {}; Object.assign(S.inv, INVP[S.job]); save(); recalc(); openSettings(); toast("예시 금액으로 되돌렸어요"); };
-  let armed = 0; $("wipe").onclick = e => { if (Date.now() - armed > 3000){ armed = Date.now(); e.target.textContent = "정말 지울까요? 한 번 더 누르면 지워져요"; return; } S.rec = {}; save(); recalc(); openSettings(); toast("기록을 지웠어요"); };
+  let armed = 0; $("wipe").onclick = e => { if (Date.now() - armed > 3000){ armed = Date.now(); e.target.textContent = "정말 지울까요? 한 번 더 누르면 지워져요"; return; } S.rec = {}; save(); recalc(); openSettings(); toast("매달 기록을 지웠어요"); };
+  let armedF = 0; $("factory").onclick = e => { if (Date.now() - armedF > 3000){ armedF = Date.now(); e.target.textContent = "정말 전부 지울까요? 한 번 더 누르면 지워져요"; return; }
+    const th = S.theme; S = DEF(); S.theme = th; S.start = NOW; save(); R = calc(); page = "home"; $("sheet").classList.remove("on"); sheetCtx = null; all(); onb(); toast("처음 상태로 돌아갔어요"); };
 }
 function onb(){
   $("onb").innerHTML = `<div style="background:var(--top);padding:48px 22px 22px"><div class="k">처음 시작 · 나에 대해 알려 주세요</div><h1 style="font-size:32px;margin-top:6px">첫 월급으로<br>10년 지도를 그려요</h1></div>
@@ -304,9 +330,19 @@ function onb(){
 // ---------- 이벤트 ----------
 function setJob(v){ S.job = v; S.mon = {}; S.irr = {}; Object.assign(S.inv, INVP[v]); S.hours = 20; S.allow = 0; S.gift = v === "a" ? 20 : 0; if (v === "w"){ S.inc = 200; S.bonus = 0; } S.age = v === "a" ? 22 : 23; }
 function recalc(){ R = calc(); save(); all(); if (sheetCtx && $("sheet").classList.contains("on")) refreshSheet(); }
-let refreshT = 0; const refreshSheet = () => { clearTimeout(refreshT); refreshT = setTimeout(() => { const f = document.activeElement, id = f && f.dataset ? JSON.stringify(f.dataset) : null; sheetCtx && sheetCtx(); if (id){ const el = [...$("sheetB").querySelectorAll("input")].find(x => JSON.stringify(x.dataset) === id); if (el){ el.focus(); try { const n = el.value.length; el.setSelectionRange && el.type !== "number" && el.setSelectionRange(n, n); } catch(e) {} } } }, 500); };
+let refreshT = 0; // 다시 그려도 치던 칸·글자·커서(맨 뒤)를 그대로 살림 → 숫자가 앞에 찍히지 않게
+const keepFocus = (draw, scope) => { const f = document.activeElement, id = f && f.tagName === "INPUT" && f.dataset ? JSON.stringify(f.dataset) : null, raw = id ? f.value : null;
+  draw(); if (!id) return; const el = [...document.querySelectorAll(scope + " input")].find(x => JSON.stringify(x.dataset) === id);
+  if (el){ el.value = raw; el.focus(); try { const n = el.value.length; el.setSelectionRange(n, n); } catch(e) {} } };
+const refreshSheet = () => { clearTimeout(refreshT); refreshT = setTimeout(() => keepFocus(() => sheetCtx && sheetCtx(), "#sheetB"), 500); };
 let page = "home";
-function all(){ document.documentElement.dataset.g = S.gen; try { window.Android && Android.setBar(S.gen === "m" ? "#f2f8fe" : "#fff5f8"); } catch(e) {} home(); plan(); rec(); saveP(); fut(); document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.p === page)); document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + page)); }
+const sysDark = () => { try { if (window.Android && Android.isNight) return Android.isNight(); } catch(e) {} return !!(window.matchMedia && matchMedia("(prefers-color-scheme: dark)").matches); };
+function theme(){ const d = S.theme === "d" || (S.theme !== "l" && sysDark()), h = document.documentElement; h.dataset.g = S.gen; h.dataset.t = d ? "d" : "l";
+  const cs = getComputedStyle(h), v = n => cs.getPropertyValue(n).trim();
+  try { window.Android && (Android.setBars ? Android.setBars(v("--top"), v("--paper"), d) : Android.setBar(v("--top"))); } catch(e) {} }
+try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", () => S.theme === "a" && theme()); } catch(e) {}
+window.onResume = () => { if (S.theme === "a") theme(); };
+function all(){ theme(); home(); plan(); rec(); saveP(); fut(); document.querySelectorAll("#nav button").forEach(b => b.classList.toggle("on", b.dataset.p === page)); document.querySelectorAll(".page").forEach(p => p.classList.toggle("on", p.id === "p-" + page)); }
 $("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; page = b.dataset.p; all(); $("pages").scrollTop = 0; };
 document.addEventListener("click", e => {
   const t = e.target.closest("button,[data-sec],[data-rk]"); if (!t) return; const d = t.dataset;
@@ -324,7 +360,8 @@ document.addEventListener("click", e => {
     if ($("onb").classList.contains("on")) onb(); else if (sheetCtx) sheetCtx(); }
 });
 document.addEventListener("input", e => {
-  const t = e.target, d = t.dataset, v = t.type === "number" ? (t.value === "" ? "" : +t.value) : t.value;
+  const t = e.target, d = t.dataset; let v = t.value;
+  if (t.inputMode === "decimal"){ const raw = v.replace(/,/g, "").trim(); if (raw === "") v = ""; else { if (raw === "-" || raw === "." || isNaN(+raw)) return; v = +raw; } }
   if (d.box) (d.box === "m" ? S.mon : S.irr)[d.k] = v === "" ? 0 : v;
   else if (d.an) (d.an === "m" ? S.addM : S.addI)[d.a][d.j].n = v;
   else if (d.av) (d.av === "m" ? S.addM : S.addI)[d.a][d.j].v = v === "" ? 0 : v;
@@ -339,7 +376,7 @@ document.addEventListener("input", e => {
   else return;
   R = calc(); save();
   if ($("onb").classList.contains("on")){ const inc = document.querySelector('#onb [data-s="inc"]'); if (inc && t !== inc) inc.value = S.inc; return; }
-  if ($("sheet").classList.contains("on")) refreshSheet(); else { clearTimeout(refreshT); refreshT = setTimeout(() => { const pos = $("pages").scrollTop, f = document.activeElement, id = f && f.dataset ? JSON.stringify(f.dataset) : null; all(); $("pages").scrollTop = pos; if (id){ const el = [...document.querySelectorAll(".page.on input")].find(x => JSON.stringify(x.dataset) === id); if (el) el.focus(); } }, 600); }
+  if ($("sheet").classList.contains("on")) refreshSheet(); else { clearTimeout(refreshT); refreshT = setTimeout(() => { const pos = $("pages").scrollTop; keepFocus(() => { all(); $("pages").scrollTop = pos; }, ".page.on"); }, 600); }
 });
 document.addEventListener("change", e => { if (e.target.dataset.p != null){ S.ptsOn[e.target.dataset.p] = e.target.checked; R = calc(); save(); all(); } });
 window.onBack = () => { if ($("sheet").classList.contains("on")){ closeSheet(); return true; } if (page !== "home"){ page = "home"; all(); return true; } return false; };
