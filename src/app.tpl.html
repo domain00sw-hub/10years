@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>10년 자산</title>
+<title>돈길 청춘</title>
 <style>
 :root{--ink:#22141a;--mute:#7a6870;--bg:#ffffff;--paper:#ffffff;--up:#e3122d;--dn:#1f63d6;
 --sp1:#5b6473;--sp2:#b8bfca;--track:#eceef2;--off:#f6f3f4;--offt:#b9aab0;--tbg:#22141a;--tfg:#ffffff;
@@ -379,7 +379,7 @@ function openSettings(){
     const th = S.theme; S = DEF(); S.theme = th; S.start = NOW; save(); R = calc(); page = "home"; $("sheet").classList.remove("on"); sheetCtx = null; all(); onb(); toast("처음 상태로 돌아갔어요"); };
 }
 function onb(){
-  $("onb").innerHTML = `<div style="background:var(--top);padding:48px 22px 22px"><div class="k">처음 시작 · 나에 대해 알려 주세요</div><h1 style="font-size:32px;margin-top:6px">첫 월급으로<br>10년 지도를 그려요</h1></div>
+  $("onb").innerHTML = `<div style="background:var(--top);padding:48px 22px 22px"><div class="k">돈길 청춘 · 처음 시작</div><h1 style="font-size:32px;margin-top:6px">첫 월급으로<br>10년 지도를 그려요</h1></div>
    <div style="padding:14px 22px 30px">${infoHtml()}<p class="s">입력한 내용은 이 폰 안에만 저장돼요. 언제든 홈의 설정에서 고칠 수 있어요.</p><button class="btn" id="go">예시 금액으로 시작하기</button></div>`;
   $("onb").classList.add("on");
   $("go").onclick = () => { S.done = true; S.start = NOW; save(); $("onb").classList.remove("on"); recalc(); };

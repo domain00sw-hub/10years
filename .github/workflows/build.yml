@@ -33,7 +33,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: 10년 자산 v1.0.${{ github.run_number }}
+          name: 돈길 청춘 v1.0.${{ github.run_number }}
           make_latest: true
           files: 10years.apk
           body: |

@@ -2,7 +2,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- 인터넷 권한 없음: 모든 기록은 이 폰 안에만 저장돼요 -->
     <application
-        android:label="10년 자산"
+        android:label="돈길 청춘"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher"
         android:allowBackup="true"
