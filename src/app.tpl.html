@@ -394,8 +394,15 @@ document.addEventListener("click", e => {
   else if (d.set){ const v = d.v; if (d.set === "job") setJob(v); else S[d.set] = v; if (d.set === "home"){ S.mon = {}; S.irr = {}; } R = calc(); save(); all();
     if ($("onb").classList.contains("on")) onb(); else if (sheetCtx) sheetCtx(); }
 });
+// 숫자 칸 쉼표: 1000 → 1,000 (치는 동안에도, 커서는 제자리)
+const comma = x => { const m = String(x).replace(/,/g, "").match(/^(-?)(\d*)(\.?\d*)$/); return m ? m[1] + m[2].replace(/\B(?=(\d{3})+(?!\d))/g, ",") + m[3] : String(x); };
+const fmtIn = el => { if (el.inputMode !== "decimal" || !el.value) return; const c = comma(el.value); if (c !== el.value) el.value = c; };
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.querySelectorAll){ if (n.matches && n.matches("input")) fmtIn(n); n.querySelectorAll('input[inputmode="decimal"]').forEach(fmtIn); } }).observe(document.body, { childList:true, subtree:true });
 document.addEventListener("input", e => {
-  const t = e.target, d = t.dataset; let v = t.value;
+  const t = e.target, d = t.dataset;
+  if (t.inputMode === "decimal"){ const pos = t.selectionStart == null ? t.value.length : t.selectionStart, right = t.value.slice(pos).replace(/,/g, "").length, c = comma(t.value);
+    if (c !== t.value){ t.value = c; let i = c.length, k = 0; while (i > 0 && k < right){ i--; if (c[i] !== ",") k++; } while (i > 0 && c[i - 1] === "," ) i--; try { t.setSelectionRange(i, i); } catch(e) {} } }
+  let v = t.value;
   if (t.inputMode === "decimal"){ const raw = v.replace(/,/g, "").trim(); if (raw === "") v = ""; else { if (raw === "-" || raw === "." || isNaN(+raw)) return; v = +raw; } }
   if (d.box) (d.box === "m" ? S.mon : S.irr)[d.k] = v === "" ? 0 : v;
   else if (d.an) (d.an === "m" ? S.addM : S.addI)[d.a][d.j].n = v;
