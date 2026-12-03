@@ -400,7 +400,8 @@ function home(){
    ${nickOf() ? `<div style="font-size:18px;font-weight:800;color:var(--acc)">${esc(nickOf())}<span style="font-weight:600;color:var(--ink)">님</span></div>` : ""}
    <div class="k">${S.age}세 · ${S.job === "w" ? "직장인" : "아르바이트"} · ${S.home === "s" ? "자취" : "본가"}</div>
    <div class="k" style="margin-top:8px">10년 뒤 모일 돈${R.debt0 ? " (대출 뺀 순자산)" : ""}</div><div class="big" style="font-size:40px;color:var(--acc)">${wonW(Y[10].t)}</div>
-   <div class="s">원금 ${wonW(Y[10].p)} + <span class="${g10 >= 0 ? "gain" : "loss"}">불어난 돈 ${wonW(g10)}</span></div></div>
+   <div class="s">원금 ${wonW(Y[10].p)} + <span class="${g10 >= 0 ? "gain" : "loss"}">불어난 돈 ${wonW(g10)}</span></div>
+   ${(() => { const C = scen(); return C.n ? `<div class="s" style="margin-top:4px">기록대로 가면 <b>${wonW(C.act[10])}</b> · <span class="${C.act[10] - C.plan[10] >= 0 ? "gain" : "loss"}">계획보다 ${sgW(C.act[10] - C.plan[10])}</span></div>` : ""; })()}</div>
    <button class="ghost" id="goSet" aria-label="내 정보 설정" style="border:0;background:none">${ICON}</button></div>
   ${ownCard()}${debtCard()}
   <div class="card"><div class="row"><b>10년 자산 그래프</b><span class="k">5년 뒤 <b style="color:var(--ink)">${wonW(Y[5].t)}</b></span></div><div id="chart" style="margin-top:6px"></div>
@@ -496,6 +497,32 @@ function openCal(k, day){
     if (ed){ rr.daily[calEd] = item; calEd = null; toast("고쳤어요"); } else { rr.daily.push(item); toast(`${comma(String(v))}원 적었어요`); }
     save(); R = calc(); all(); openCal(k); };
 }
+// ---------- 비교 ----------
+const catAmt = (r, a) => r ? (+r.sp[a] || 0) + ((r.daily || []).reduce((t, x) => t + (+x.c === a ? +x.v || 0 : 0), 0)) / 10000 : 0; // 만원
+const pk1 = k => ymOf(new Date(+k.slice(0, 4), +k.slice(5) - 2, 1));
+function openCmp(k){
+  sheetCtx = () => openCmp(k); curRec = null;
+  const p = pk1(k), A = S.rec[k], B = S.rec[p], mA = +k.slice(5), mB = +p.slice(5);
+  const sp = r => r ? recSpent(r) : 0, sv = r => r ? recSaved(r) : 0, bl = r => r ? recBal(r) : 0;
+  const diff = (a, b, moreBad) => { const d = a - b; if (!d) return `<span class="s">같아요</span>`; const good = moreBad ? d < 0 : d > 0; return `<span class="${good ? "gain" : "loss"}">${d > 0 ? "▲" : "▼"} ${wonW(Math.abs(d))}</span>`; };
+  const sumRow = (n, a, b, plan, moreBad) => `<tr><td><b>${n}</b></td><td>${wv(a).toLocaleString("ko-KR")}</td><td>${wv(b).toLocaleString("ko-KR")}</td><td>${plan == null ? "–" : wv(plan).toLocaleString("ko-KR")}</td></tr><tr><td></td><td colspan="3" style="text-align:right;font-size:12px;padding-top:0">지난달보다 ${diff(a, b, moreBad)}${plan == null ? "" : ` · 계획보다 ${diff(a, plan, moreBad)}`}</td></tr>`;
+  const rows = MON.map((m, a) => [m[0], a, catAmt(A, a), catAmt(B, a), R.monS[a]]).filter(([, a, x, y, pl]) => !gone(MON, a) && (x || y || pl));
+  const mx = Math.max(1, ...rows.flatMap(r => [r[2], r[3], r[4]]));
+  const bars = rows.sort((x, y) => y[2] - x[2]).map(([n, a, x, y, pl]) => `<div style="padding:9px 0;border-bottom:1px solid var(--line)"><div class="row"><b style="font-size:15px">${n}</b><span style="font-size:13px">${diff(x, y, true)}</span></div>
+    <div class="row s" style="gap:8px;margin-top:4px"><span style="width:44px">${mA}월</span><span class="bar" style="flex:1;height:9px;position:relative;overflow:visible"><i style="width:${x / mx * 100}%;background:var(--mark)"></i>${pl ? `<em style="position:absolute;left:${Math.min(100, pl / mx * 100)}%;top:-3px;width:2px;height:15px;background:var(--ink)"></em>` : ""}</span><span style="width:84px;text-align:right">${wonW(x)}</span></div>
+    <div class="row s" style="gap:8px;margin-top:3px"><span style="width:44px">${mB}월</span><span class="bar" style="flex:1;height:9px"><i style="width:${y / mx * 100}%;background:var(--sp2)"></i></span><span style="width:84px;text-align:right">${wonW(y)}</span></div></div>`).join("");
+  const six = Array.from({ length:6 }, (_, i) => ymOf(new Date(+k.slice(0, 4), +k.slice(5) - 6 + i, 1))), m6 = Math.max(1, ...six.flatMap(x => [sp(S.rec[x]), Math.max(0, sv(S.rec[x]))]));
+  const trend = six.map(x => { const r = S.rec[x], a = sp(r), b = Math.max(0, sv(r)); return `<div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:3px"><div style="height:90px;display:flex;align-items:flex-end;gap:3px"><i style="display:block;width:11px;height:${a / m6 * 90}px;background:var(--sp1);border-radius:3px 3px 0 0"></i><i style="display:block;width:11px;height:${b / m6 * 90}px;background:var(--mark);border-radius:3px 3px 0 0"></i></div><span class="s" style="${x === k ? "color:var(--acc);font-weight:700" : ""}">${+x.slice(5)}월</span></div>`; }).join("");
+  openSheet(`${mA}월 비교`, `<div class="row" style="margin:6px 0 10px"><button class="ghost" data-cmp="${p}" style="padding:0 12px">‹ ${mB}월</button>${k < NOW ? `<button class="ghost" data-cmp="${ymOf(new Date(+k.slice(0, 4), +k.slice(5), 1))}" style="padding:0 12px">${(mA % 12) + 1}월 ›</button>` : ""}</div>
+   <div class="card"><b style="font-size:17px">한눈에 보기</b>
+    <table style="margin-top:6px"><thead><tr><th></th><th>${mA}월</th><th>${mB}월</th><th>계획</th></tr></thead><tbody>
+    ${sumRow("쓴 돈", sp(A), sp(B), R.mon + R.irr, true)}${sumRow("모은 돈", sv(A), sv(B), R.goal, false)}${sumRow("잔고 합계", bl(A), bl(B), null, false)}</tbody></table>
+    <div class="s" style="margin-top:6px">단위: 원 · 쓴 돈은 줄면 <span class="gain">빨강</span>, 늘면 <span class="loss">파랑</span>이에요.</div></div>
+   <div class="card"><b style="font-size:17px">항목별 · ${mA}월 vs ${mB}월</b><div class="s" style="margin:2px 0 4px">검은 세로선은 계획 금액이에요.${(A && A.tot != null && A.tot !== "") || (B && B.tot != null && B.tot !== "") ? " 합계만 직접 넣은 달은 항목별로 안 나와요." : ""}</div>
+    ${bars || `<div class="s" style="padding:10px 0">아직 항목별로 적은 게 없어요.</div>`}</div>
+   <div class="card"><b style="font-size:17px">최근 6달 흐름</b><div style="display:flex;gap:4px;margin-top:12px">${trend}</div>
+    <div class="s" style="margin-top:8px"><i class="lg" style="background:var(--sp1)"></i>쓴 돈 <i class="lg" style="background:var(--mark);margin-left:10px"></i>모은 돈</div></div>`);
+}
 // ---------- 기록 ----------
 function rec(){
   const cur = S.rec[NOW], spent = cur ? recMonSp(cur) : 0, irrNow = cur ? recIrrSp(cur) : 0, irrY = IRR.reduce((t, _, a) => t + irrYear(NOW.slice(0, 4), a), 0), saved = cur ? recSaved(cur) : 0, goal = R.goal, y = NOW.slice(0, 4);
@@ -507,6 +534,9 @@ function rec(){
   const hist = recKeys().reverse().filter(k => S.rec[k].pay).slice(0, 12).map(k => { const r = S.rec[k], dv = recSaved(r) - goal, pk = prevKey(k), db = pk ? recBal(r) - recBal(S.rec[pk]) : 0;
     return `<button class="sec" data-rk="${k}"><span class="row"><b>${k.replace("-", "년 ")}월</b><b>저축 ${wonW(recSaved(r))}</b></span><span class="row s"><span>잔고 합계 ${wonW(recBal(r))} ${pk ? `<span class="${db >= 0 ? "gain" : "loss"}">${sgW(db)}</span>` : ""}</span><span class="${dv >= 0 ? "gain" : "loss"}">목표보다 ${sgW(dv)}</span></span></button>`; }).join("");
   $("p-rec").innerHTML = `<div class="hd"><div><h1>기록</h1><p>실제로 쓰고 모은 돈을 매달 쌓아요</p></div><button class="ghost" id="recCalc" style="display:flex;align-items:center;gap:4px;color:var(--acc);border-color:var(--acc)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8v4H8zM8 14h2M14 14h2M8 18h2M14 18h2"/></svg>계산기</button></div>
+  ${(() => { const C = scen(); if (!C.n || !R.goal) return ""; const sp = C.avgSv / R.goal;
+    return `<div class="tint" style="margin-bottom:12px"><div class="row"><b>모으는 속도</b><b class="${sp >= 1 ? "gain" : "loss"}" style="font-size:20px">계획의 ${Math.round(sp * 100)}%</b></div>
+     <div class="s" style="margin-top:4px">계획은 한 달 ${wonW(R.goal)}, 실제로는 평균 ${wonW(C.avgSv)}씩 모았어요 (${C.n}달).<br>이대로 가면 10년 뒤 <b>${wonW(C.act[10])}</b> · <span class="${C.act[10] >= C.plan[10] ? "gain" : "loss"}">계획보다 ${sgW(C.act[10] - C.plan[10])}</span></div></div>`; })()}
   <div class="card"><div class="row"><b style="font-size:17px">${+NOW.slice(5)}월 · ${last - d.getDate()}일 남음</b><span class="s">${cur && cur.pay ? "기록함" : "아직 기록 전"}</span></div>
    <div class="row" style="margin-top:8px;font-size:14px"><span>저축 목표 ${wonW(goal)}</span><b>${wonW(Math.max(0, saved))} · ${goal ? Math.round(Math.max(0, saved) / goal * 100) : 0}%</b></div>
    <span class="bar" style="height:10px;margin:4px 0 8px"><i style="width:${goal ? Math.min(100, Math.max(0, saved) / goal * 100) : 0}%"></i></span>
@@ -514,7 +544,7 @@ function rec(){
    <span class="bar" style="height:10px;margin:4px 0 8px;background:var(--track)"><i style="width:${Math.min(100, spent / (R.mon || 1) * 100)}%;background:var(--sp1)"></i></span>
    <div class="row" style="font-size:14px"><span>비정기 지출 1년 계획 ${wonW(R.irr * 12)}</span><b>올해 ${wonW(irrY)}${irrNow ? ` · 이번 달 ${wonW(irrNow)}` : ""}</b></div>
    <span class="bar" style="height:10px;margin:4px 0 12px;background:var(--track)"><i style="width:${Math.min(100, irrY / (R.irr * 12 || 1) * 100)}%;background:var(--sp2)"></i></span>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn line" data-cal="${NOW}">📅 달력에서 적기</button><button class="btn" data-rk="${NOW}">${+NOW.slice(5)}월 기록하기</button></div></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn line" data-cmp="${NOW}" style="grid-column:1/-1">📊 지난달·계획과 비교</button><button class="btn line" data-cal="${NOW}">📅 달력에서 적기</button><button class="btn" data-rk="${NOW}">${+NOW.slice(5)}월 기록하기</button></div></div>
   <div class="row"><b>${y}년 목표 달성</b>${streak() ? `<span class="gain">${streak()}달 연속 달성</span>` : ""}</div>
   <div class="grid12">${cells}</div><div class="s" style="margin-bottom:12px">달성 = 실제 수입 − 쓴 돈이 저축 목표 이상 · 달을 누르면 달력으로 봐요</div>
   ${hist || `<div class="tint s">아직 쌓인 기록이 없어요. 이번 달부터 기록해 보세요. 지난달 것도 ‹ 버튼으로 넣을 수 있어요.</div>`}`;
@@ -542,7 +572,7 @@ function openRec(k, pg){
     return `<div class="row" style="margin-top:12px;padding:6px 10px;background:var(--blush);border-radius:10px"><b>${+dd.slice(5, 7)}월 ${+dd.slice(8)}일 (${WD[dt.getDay()]})</b><b>${comma(String(sum))}원</b></div>`
      + l.map(x => `<div class="row it" style="${dEdit === x.i ? "background:var(--top);outline:2px solid var(--mark);border-radius:10px;padding-inline:8px" : ""}"><button data-ded="${x.i}" style="flex:1;border:0;background:none;text-align:left;font:inherit;color:inherit;padding:0;cursor:pointer"><span class="dtag">${x.c == null || !MON[x.c] ? "미분류" : MON[x.c][0]}</span>${x.p ? `<span class="dtag" style="${x.p === "crd" ? "background:var(--dn);color:#fff" : ""}">${payN(x.p)}</span>` : ""}${esc(x.m || "")}<br><span class="s">${dEdit === x.i ? "고치는 중이에요 · 위 칸에서 바꿔요" : "눌러서 고치기"}</span></button><span style="display:flex;align-items:center;gap:6px"><b>${comma(String(x.v))}원</b><button class="ghost" data-ddx="${x.i}" aria-label="지우기" style="min-height:34px;padding:0 9px">✕</button></span></div>`).join(""); }).join("");
   const ed = dEdit != null && r.daily && r.daily[dEdit] ? r.daily[dEdit] : null;
-  openSheet(`${k.replace("-", "년 ")}월 기록`, `<div class="row" style="margin:6px 0 4px;gap:6px"><span style="display:flex;gap:6px"><button class="ghost" data-rk="${shift(-1)}" style="padding:0 10px">‹ 지난달</button>${k < NOW ? `<button class="ghost" data-rk="${shift(1)}" style="padding:0 10px">다음 달 ›</button>` : ""}</span>
+  openSheet(`${k.replace("-", "년 ")}월 기록`, `<div class="row" style="margin:6px 0 4px;gap:6px"><span style="display:flex;gap:6px"><button class="ghost" data-rk="${shift(-1)}" style="padding:0 10px">‹ 지난달</button><button class="ghost" data-cmp="${k}" style="padding:0 10px">📊</button>${k < NOW ? `<button class="ghost" data-rk="${shift(1)}" style="padding:0 10px">다음 달 ›</button>` : ""}</span>
    <span style="display:flex;align-items:center;gap:4px"><button class="ghost" data-rpg="1" aria-label="쓴 돈 쪽" style="padding:0 12px;${recPg === 1 ? "opacity:.35" : "color:var(--acc);border-color:var(--acc)"}">‹</button><b style="min-width:58px;text-align:center;font-size:14px">${recPg === 1 ? "쓴 돈" : "잔고"} ${recPg}/2</b><button class="ghost" data-rpg="2" aria-label="잔고 쪽" style="padding:0 12px;${recPg === 2 ? "opacity:.35" : "color:var(--acc);border-color:var(--acc)"}">›</button></span></div>
    
    ${recPg === 1 ? `<div class="row it"><b>실제로 받은 ${S.job === "w" ? "월급" : "수입"}</b><span><input class="num" type="text" inputmode="decimal" data-rp="1" data-won="1" value="${r.pay === "" || r.pay == null ? "" : wv(r.pay)}" placeholder="${wv(S.inc).toLocaleString("ko-KR")}"><span class="u">원</span></span></div>
@@ -593,14 +623,42 @@ function saveP(){
   $("p-save").innerHTML = h;
 }
 let futY = 5;
+// 계획 vs 기록대로 vs 절약 팁까지 (차이를 예금 금리로 굴려서 더함)
+function scen(){
+  const ks = recKeys().filter(k => recSpent(S.rec[k]) > 0 && k <= NOW), n = ks.length;
+  const avgSv = n ? ks.reduce((t, k) => t + recSaved(S.rec[k]), 0) / n : null, ex = avgSv == null ? 0 : avgSv - R.goal;
+  const tipOn = S.tipOn || {}, tip = TIPS.reduce((t, [, l], a) => t + l.reduce((u, x, b) => u + (tipOn[a + "-" + b] ? x[1] : 0), 0), 0);
+  const r = (+S.inv.depR || 0) / 1200, fv = (e, m) => r ? e * ((1 + r) ** m - 1) / r : e * m;
+  return { n, avgSv, ex, tip, plan:R.Y.map(y => y.t), act:R.Y.map((y, i) => y.t + fv(ex, i * 12)), tipY:R.Y.map((y, i) => y.t + fv(ex + tip, i * 12)) };
+}
+function scenChart(el, C){
+  const W = Math.max(280, el.clientWidth || 320), H = 170, L = 44, Rm = 12, T = 12, Bm = 22, pw = W - L - Rm, ph = H - T - Bm;
+  const all3 = [...C.plan, ...(C.n ? C.act : []), ...(C.tip ? C.tipY : [])], mx = Math.max(1, ...all3), mn = Math.min(0, ...all3);
+  const step = [100,200,500,1000,2000,5000,10000,20000,50000].find(s => (mx - mn) / s <= 4) || 100000, top = Math.ceil(mx / step) * step, bot = Math.floor(mn / step) * step;
+  const X = i => L + i / 10 * pw, Yv = v => T + (top - v) / (top - bot) * ph, lab = k => k === 0 ? "0" : (Math.abs(k) >= 10000 ? k / 10000 + "억" : k / 1000 + "천만");
+  let o = ""; for (let k = bot; k <= top; k += step) o += `<line x1="${L}" x2="${W - Rm}" y1="${Yv(k)}" y2="${Yv(k)}" stroke="var(--line)"/><text x="${L - 6}" y="${Yv(k) + 4}" text-anchor="end">${lab(k)}</text>`;
+  const line = (a, col, dash) => `<polyline points="${a.map((v, i) => `${X(i)},${Yv(v)}`).join(" ")}" fill="none" stroke="${col}" stroke-width="2.5" ${dash ? 'stroke-dasharray="5 4"' : ""}/><circle cx="${X(10)}" cy="${Yv(a[10])}" r="4" fill="${col}"/>`;
+  o += line(C.plan, "var(--mute)", true); if (C.n) o += line(C.act, "var(--acc)"); if (C.tip) o += line(C.tipY, "var(--up)");
+  for (const i of [0, 5, 10]) o += `<text x="${X(i)}" y="${H - 5}" text-anchor="${i === 0 ? "start" : i === 10 ? "end" : "middle"}">${i ? i + "년 뒤" : "지금"}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="계획과 기록 비교 그래프">${o}</svg>`;
+}
 function fut(){
-  const Y = R.Y, y = Y[futY], g = y.t - y.p;
+  const Y = R.Y, y = Y[futY], g = y.t - y.p, C = scen();
+  const dRow = (n, col, v, base) => `<div class="row" style="padding:6px 0"><span><i class="lg" style="background:${col}"></i>${n}</span><span style="text-align:right"><b>${wonW(v)}</b>${base == null ? "" : `<br><span class="${v - base >= 0 ? "gain" : "loss"}" style="font-size:13px">계획보다 ${sgW(v - base)}</span>`}</span></div>`;
+  const cmpCard = `<div class="card"><div class="row"><b style="font-size:17px">계획 vs 내가 실제로 할 때</b><span class="k">${futY}년 뒤</span></div>
+   <div id="scenC" style="margin-top:8px"></div>
+   ${dRow("계획대로", "var(--mute)", C.plan[futY], null)}
+   ${C.n ? dRow(`기록대로 (${C.n}달 평균 ${wonW(C.avgSv)} 저축)`, "var(--acc)", C.act[futY], C.plan[futY]) : `<div class="s" style="padding:6px 0">기록 탭에 한 달이라도 적으면, 실제로 모은 돈으로 ${futY}년 뒤를 다시 계산해 보여줘요.</div>`}
+   ${C.tip ? dRow(`절약 팁까지 (한 달 약 ${wonW(C.tip)} 더)`, "var(--up)", C.tipY[futY], C.plan[futY]) : `<div class="s" style="padding:6px 0">절약하기 탭에서 해 볼 팁을 체크하면 얼마나 더 늘어나는지도 보여줘요.</div>`}
+   <div class="s" style="margin-top:4px">계획보다 더(덜) 모은 돈은 예금 금리 ${S.inv.depR}%로 굴린다고 쳐요.</div></div>`;
   $("p-fut").innerHTML = `<div class="hd"><div><h1>미래자산</h1><p>지금 계획대로라면</p></div></div>
   <div class="card"><div class="row"><span>${futY}년 뒤 · ${+S.age + futY}세</span><span class="big" style="font-size:30px;color:var(--acc)">${wonW(y.t)}</span></div>
    <input type="range" min="1" max="10" value="${futY}" id="futR" aria-label="몇 년 뒤" style="width:100%;accent-color:var(--mark);margin:10px 0 2px">
    <div class="row s"><span>원금 ${wonW(y.p)}</span><span class="${g >= 0 ? "gain" : "loss"}">불어난 돈 ${wonW(g)}</span></div></div>
+  ${cmpCard}
   <table><thead><tr><th>지난 해</th><th>나이</th><th>원금</th><th>불어난 돈</th><th>모인 돈</th></tr><tr><th></th><th></th><th colspan="3" style="font-weight:400;text-align:right">단위: 원</th></tr></thead><tbody>${Y.slice(1).map((v, i) => { const gn = v.t - v.p; return `<tr class="${i + 1 === futY ? "hl" : ""}"><td>${i + 1}년</td><td>${+S.age + i + 1}</td><td>${wv(v.p).toLocaleString("ko-KR")}</td><td class="${gn >= 0 ? "gain" : "loss"}">${gn >= 0 ? "+" : ""}${wv(gn).toLocaleString("ko-KR")}</td><td>${wv(v.t).toLocaleString("ko-KR")}</td></tr>`; }).join("")}</tbody></table>
   <p class="s" style="margin-top:12px">넣은 수익률이 10년 동안 그대로라고 가정한 예상치예요. ETF·주식과 연금 펀드는 원금 손실이 날 수 있고, 청년미래적금·세액공제 조건은 바뀔 수 있어요. 가입 전 최신 조건을 꼭 확인하세요.</p>`;
+  scenChart($("scenC"), C);
   $("futR").oninput = e => { futY = +e.target.value; fut(); };
 }
 // ---------- 시트 · 설정 · 처음 시작 ----------
@@ -667,6 +725,7 @@ document.addEventListener("click", e => {
   if (d.catfix != null){ const c = MON[+d.a][2]; if (c){ c.fix = d.catfix === "1"; recalc(); openSec(+d.a); } return; }
   if (d.catdel){ const tab = d.catdel, a = +d.a, c = (tab === "m" ? MON : IRR)[a][2]; if (!c) return; if (t.dataset.armed !== "1"){ t.dataset.armed = "1"; t.textContent = "정말 지울까요? 한 번 더 누르면 지워져요"; return; }
     c.del = true; (tab === "m" ? S.addM : S.addI)[a] = []; closeSheet(); recalc(); toast("묶음을 지웠어요"); return; }
+  if (d.cmp){ openCmp(d.cmp); $("sheetB").scrollTop = 0; return; }
   if (d.cal){ calEd = null; calPay = null; if (curRec || !$("sheet").classList.contains("on")) calDay = null; openCal(d.cal); $("sheetB").scrollTop = 0; return; }
   if (d.cday){ calDay = d.cday; calEd = null; openCal(d.cday.slice(0, 7)); return; }
   if (d.ced != null){ calEd = calEd === +d.ced ? null : +d.ced; calPay = null; openCal(calDay.slice(0, 7)); setTimeout(() => { const el = $("calV"); el && el.scrollIntoView({ block:"center" }); }, 30); return; }
