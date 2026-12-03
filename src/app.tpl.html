@@ -141,10 +141,14 @@ const NOW = ymOf(new Date());
 if (!S.start) S.start = NOW;
 const albaInc = () => { const h = +S.hours || 0, hol = h >= 15 ? Math.min(h, 40) / 40 * 8 : 0; return Math.round((+S.wage || 0) * (h + hol) * 4.345 * (1 - (+S.tax || 0) / 100) / 1000) / 10; };
 // ---------- 계산 ----------
+const MON0 = MON.slice(), IRR0 = IRR.slice();
+const gone = (D, a) => !!(D[a] && D[a][2] && D[a][2].del);
+function syncCats(){ S.cats = S.cats || { m:[], i:[] }; MON.length = 0; MON.push(...MON0, ...S.cats.m.map(c => [c.n || "새 묶음", [], c])); IRR.length = 0; IRR.push(...IRR0, ...S.cats.i.map(c => [c.n || "새 묶음", [], c])); }
 function secTot(data, box, add){
   return data.map(([, subs], a) => subs.reduce((t, [, items], b) => t + items.reduce((u, it, c) => u + (vis(it) ? amt(box, `${a}-${b}-${c}`, it) : 0), 0), 0) + (add[a] || []).reduce((t, x) => t + (+x.v || 0), 0));
 }
 function calc(){
+  syncCats();
   if (S.job !== "w"){ S.inc = Math.round((albaInc() + (+S.allow || 0)) * 10) / 10; S.bonus = +S.gift || 0; }
   const monS = secTot(MON, S.mon, S.addM), irrS = secTot(IRR, S.irr, S.addI);
   const mon = monS.reduce((a, b) => a + b, 0), irr = irrS.reduce((a, b) => a + b, 0) / 12;
@@ -181,7 +185,7 @@ function calc(){
 let R = calc();
 // ---------- 기록 계산 ----------
 const recKeys = () => Object.keys(S.rec).sort();
-const FIXN = ["주거·생활","통신·구독","보험","빚 갚기"], isFix = a => FIXN.includes(MON[a][0]); // 고정비
+const FIXN = ["주거·생활","통신·구독","보험","빚 갚기"], isFix = a => MON[a] && MON[a][2] ? !!MON[a][2].fix : FIXN.includes(MON[a][0]); // 고정비
 const dayCat = r => { const o = {}; (r.daily || []).forEach(x => { const c = x.c == null ? -1 : +x.c; o[c] = (o[c] || 0) + (+x.v || 0); }); return o; }; // 항목별 원
 const daySum = r => (r.daily || []).reduce((a, x) => a + (+x.v || 0), 0) / 10000; // 원 → 만원
 const recItem = r => Object.values(r.sp || {}).reduce((a, b) => a + (+b || 0), 0) + daySum(r);
@@ -280,11 +284,12 @@ function plan(){
     if (spTab === "i") h += `<div class="s" style="margin:-4px 2px 10px">명절·경조사·여행처럼 매달 나가지 않는 돈이에요. 1년 합계로 적고, 계산할 땐 12로 나눠 한 달에 ${wonW(R.irr)}씩 떼어 둔 걸로 쳐요.</div>`;
     const secBtn = ([n, subs], a) => `<button class="sec" data-sec="${a}"><span class="row"><b>${n}</b><b>${wonW(tots[a])}${spTab === "i" ? "/년" : ""}</b></span>
       <span class="s" style="display:block;margin:2px 0 6px">${subs.flatMap(s => s[1]).filter(vis).slice(0, 3).map(i => i[0]).join(" · ")}</span><span class="bar" style="height:5px"><i style="width:${tots[a] / mx * 100}%"></i></span></button>`;
-    const order = data.map((d, a) => [d, a]).sort((x, y) => tots[y[1]] - tots[x[1]]);
+    const order = data.map((d, a) => [d, a]).filter(([, a]) => !gone(data, a)).sort((x, y) => tots[y[1]] - tots[x[1]]);
     if (spTab === "m"){ const fx = order.filter(([, a]) => isFix(a)), vr = order.filter(([, a]) => !isFix(a)), sum = l => l.reduce((t, [, a]) => t + tots[a], 0);
       h += `<div class="row" style="margin:4px 2px 6px"><b>고정비 · 매달 같은 돈</b><b>${wonW(sum(fx))}</b></div>` + fx.map(([d, a]) => secBtn(d, a)).join("")
         + `<div class="row" style="margin:14px 2px 6px"><b>생활비 · 달마다 다른 돈</b><b>${wonW(sum(vr))}</b></div>` + vr.map(([d, a]) => secBtn(d, a)).join(""); }
     else h += order.map(([d, a]) => secBtn(d, a)).join("");
+    h += `<button class="btn line" data-catadd="${spTab}" style="margin-top:12px">＋ 묶음(대분류) 추가</button><div class="s" style="margin:6px 2px 0">예: 반려동물, 취미, 종교·기부처럼 나한테 필요한 큰 묶음을 만들어요.</div>`;
   } else {
     const I = S.inv, f = (k, l, u) => `<div class="row" style="margin-top:8px"><span>${l}</span><span><input class="num" type="text" inputmode="decimal" data-iv="${k}" ${u === "만원" ? `data-won="1" value="${inW(I[k])}"` : `value="${I[k]}"`}><span class="u">${u === "만원" ? "원" : u}</span></span></div>`;
     h += R.left0 < 0 ? `<div class="tint" style="margin-bottom:12px">쓸 수 있는 돈보다 <b class="loss">${wonW(-R.left0)}</b> 많이 정했어요.</div>`
@@ -302,8 +307,12 @@ function plan(){
 function openSec(a){
   const data = spTab === "m" ? MON : IRR, box = spTab === "m" ? S.mon : S.irr, add = spTab === "m" ? S.addM : S.addI, u = spTab === "m" ? "원" : "원/년";
   sheetCtx = () => openSec(a);
+  const cc = data[a][2];
   let h = data[a][1].map(([bn, items], b) => `<div style="font-weight:700;color:var(--acc);margin-top:12px">${bn}</div>` + items.map((it, c) => vis(it) ? `<div class="it"><div class="row"><span>${it[0]}</span><span><input class="num" type="text" inputmode="decimal" data-box="${spTab}" data-k="${a}-${b}-${c}" data-won="1" value="${inW(amt(box, `${a}-${b}-${c}`, it))}"><span class="u">${u}</span></span></div><div class="tip"><b>아끼는 법</b> · ${it[3]}</div></div>` : "").join("")).join("");
-  h += `<div style="font-weight:700;color:var(--acc);margin-top:14px">내가 추가한 항목</div>` + (add[a] || []).map((x, j) => `<div class="row it"><input class="txt" data-an="${spTab}" data-a="${a}" data-j="${j}" value="${esc(x.n)}" placeholder="항목 이름" aria-label="항목 이름"><input class="num sm" type="text" inputmode="decimal" data-av="${spTab}" data-a="${a}" data-j="${j}" data-won="1" value="${inW(x.v)}" aria-label="금액"><button class="ghost" data-ax="${spTab}" data-a="${a}" data-j="${j}" aria-label="빼기">✕</button></div>`).join("") + `<button class="btn line" data-aadd="${spTab}" data-a="${a}" style="margin-top:10px">＋ 항목 추가</button>`;
+  if (cc) h = `<div class="k" style="margin-top:8px">묶음 이름</div><input class="txt" data-catn="${spTab}" data-a="${a}" value="${esc(cc.n || "")}" placeholder="예: 반려동물" style="width:100%" maxlength="12">
+    ${spTab === "m" ? `<div class="k" style="margin-top:12px">어떤 돈인가요</div><div class="seg"><button data-catfix="1" data-a="${a}" class="${cc.fix ? "on" : ""}">고정비 · 매달 같은 돈</button><button data-catfix="0" data-a="${a}" class="${cc.fix ? "" : "on"}">생활비 · 달마다 다른 돈</button></div>` : ""}` + h;
+  h += `<div style="font-weight:700;color:var(--acc);margin-top:14px">${cc ? "항목" : "내가 추가한 항목"}</div>` + (add[a] || []).map((x, j) => `<div class="row it"><input class="txt" data-an="${spTab}" data-a="${a}" data-j="${j}" value="${esc(x.n)}" placeholder="항목 이름" aria-label="항목 이름"><input class="num sm" type="text" inputmode="decimal" data-av="${spTab}" data-a="${a}" data-j="${j}" data-won="1" value="${inW(x.v)}" aria-label="금액"><button class="ghost" data-ax="${spTab}" data-a="${a}" data-j="${j}" aria-label="빼기">✕</button></div>`).join("") + `<button class="btn line" data-aadd="${spTab}" data-a="${a}" style="margin-top:10px">＋ 항목 추가</button>`;
+  if (cc) h += `<button class="btn line" data-catdel="${spTab}" data-a="${a}" style="margin-top:22px;border-style:solid;border-color:var(--dn);color:var(--dn)">이 묶음 지우기</button>`;
   openSheet(`${data[a][0]} ${wonW((spTab === "m" ? R.monS : R.irrS)[a])}${spTab === "i" ? "/년" : ""}`, h);
 }
 // ---------- 기록 ----------
@@ -338,8 +347,8 @@ function openRec(k, pg){
   const dc = dayCat(r), spRow = ([n], a) => { const v = r.sp[a], dw = (dc[a] || 0) / 10000, d = (v === "" || v == null) && !dw ? null : (+v || 0) + dw - R.monS[a];
     return `<div class="row it"><span>${n}<br><span class="s">계획 ${wonW(R.monS[a])}${dw ? ` · <span style="color:var(--acc)">날짜별 ${comma(String(dc[a]))}원</span>` : ""}</span></span><span style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 6px;max-width:236px"><input class="num" type="text" inputmode="decimal" data-rs="${a}" data-won="1" value="${v == null || v === "" ? "" : wv(v)}" placeholder="${wv(R.monS[a]).toLocaleString("ko-KR")}"><span class="u">원</span>${(v === "" || v == null) && dw ? `<b style="flex-basis:100%;text-align:right;font-size:12px" class="${d > 0 ? "loss" : "s"}">${d > 0 ? "+" + wonW(d) + " 넘음" : wonW(-d) + " 남음"}</b>` : `<b style="flex-basis:100%;text-align:right;font-size:12px" class="${d == null ? "s" : d > 0 ? "loss" : d < 0 ? "gain" : "s"}">${d == null ? "" : d > 0 ? "+" + wonW(d) + " 넘음" : d < 0 ? wonW(-d) + " 아낌" : "딱 맞음"}</b>`}</span></div>`; };
   const fixT = MON.reduce((t, m, a) => t + (isFix(a) ? +r.sp[a] || 0 : 0), 0), varT = MON.reduce((t, m, a) => t + (isFix(a) ? 0 : (+r.sp[a] || 0) + (dc[a] || 0) / 10000), 0), irrT = IRR.reduce((t, m, a) => t + (+r.sp["i" + a] || 0), 0);
-  const spRows = `<div class="row" style="margin-top:8px"><b class="s" style="font-weight:700">고정비 · 매달 같은 돈</b><b style="color:var(--acc)">합계 ${wonW(fixT)}</b></div>` + MON.map((m, a) => isFix(a) ? spRow(m, a) : "").join("") + `<div class="row" style="margin-top:12px"><b class="s" style="font-weight:700">생활비 · 날짜별로 적은 것 포함</b><b style="color:var(--acc)">합계 ${wonW(varT)}</b></div>` + MON.map((m, a) => isFix(a) ? "" : spRow(m, a)).join("");
-  const yr = k.slice(0, 4), irrRows = IRR.map(([n], a) => { const key = "i" + a, v = r.sp[key], used = irrYear(yr, a), plan = R.irrS[a];
+  const spRows = `<div class="row" style="margin-top:8px"><b class="s" style="font-weight:700">고정비 · 매달 같은 돈</b><b style="color:var(--acc)">합계 ${wonW(fixT)}</b></div>` + MON.map((m, a) => isFix(a) && !gone(MON, a) ? spRow(m, a) : "").join("") + `<div class="row" style="margin-top:12px"><b class="s" style="font-weight:700">생활비 · 날짜별로 적은 것 포함</b><b style="color:var(--acc)">합계 ${wonW(varT)}</b></div>` + MON.map((m, a) => isFix(a) || gone(MON, a) ? "" : spRow(m, a)).join("");
+  const yr = k.slice(0, 4), irrRows = IRR.map(([n], a) => { if (gone(IRR, a)) return ""; const key = "i" + a, v = r.sp[key], used = irrYear(yr, a), plan = R.irrS[a];
     return `<div class="row it"><span>${n}<br><span class="s">1년 계획 ${wonW(plan)} · 올해 ${wonW(used)}</span></span><span style="display:flex;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 6px;max-width:236px"><input class="num" type="text" inputmode="decimal" data-rs="${key}" data-won="1" value="${v == null || v === "" ? "" : wv(v)}" placeholder="0"><span class="u">원</span><b style="flex-basis:100%;text-align:right;font-size:12px" class="${used > plan ? "loss" : "s"}">${used > plan ? "+" + wonW(used - plan) + " 넘음" : ""}</b></span></div>`; }).join("");
   const balRows = S.accs.map((n, i) => { const v = r.bal[n], pv = pr ? +pr.bal[n] || 0 : null, d = v === "" || v == null || pv == null ? null : +v - pv;
     return `<div class="row it"><span>${esc(n)}</span><span style="display:flex;align-items:center;gap:8px"><input class="num" type="text" inputmode="decimal" data-rb="${i}" data-won="1" value="${v == null || v === "" ? "" : wv(v)}" placeholder="0"><span class="u">원</span></span></div>${d == null || d === 0 ? "" : `<div class="s ${d > 0 ? "gain" : "loss"}" style="text-align:right;margin-top:-6px">지난달보다 ${sgW(d)}</div>`}`; }).join("");
@@ -356,7 +365,7 @@ function openRec(k, pg){
    
    ${recPg === 1 ? `<div class="row it"><b>실제로 받은 ${S.job === "w" ? "월급" : "수입"}</b><span><input class="num" type="text" inputmode="decimal" data-rp="1" data-won="1" value="${r.pay === "" || r.pay == null ? "" : wv(r.pay)}" placeholder="${wv(S.inc).toLocaleString("ko-KR")}"><span class="u">원</span></span></div>
    <div id="dailySec" style="font-weight:700;color:var(--acc);margin-top:14px">${ed ? "✏️ 기록 고치기" : "그때그때 쓴 돈 · 날짜별로 적기"}</div>${ed ? `<button class="ghost" data-dcancel="1" style="margin-top:6px">고치기 취소</button>` : ""}<div class="s">커피·밥값·교통처럼 자주 나가는 돈은 쓸 때마다 적어요. 합계가 이달 쓴 돈에 자동으로 들어가요.</div>
-   <div class="card" style="margin:8px 0 0;padding:10px 12px"><div class="row" style="gap:6px"><input class="txt" type="date" id="dD" value="${ed ? ed.d : dd0}" min="${k}-01" max="${k}-31" style="flex:0 0 140px" aria-label="날짜"><select class="txt" id="dC" style="flex:1" aria-label="항목">${MON.map(([n], a) => isFix(a) ? "" : `<option value="${a}" ${a === (ed && ed.c != null ? +ed.c : S.lastDC == null ? MON.findIndex(m => m[0] === "식비") : +S.lastDC) ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+   <div class="card" style="margin:8px 0 0;padding:10px 12px"><div class="row" style="gap:6px"><input class="txt" type="date" id="dD" value="${ed ? ed.d : dd0}" min="${k}-01" max="${k}-31" style="flex:0 0 140px" aria-label="날짜"><select class="txt" id="dC" style="flex:1" aria-label="항목">${MON.map(([n], a) => isFix(a) || gone(MON, a) ? "" : `<option value="${a}" ${a === (ed && ed.c != null ? +ed.c : S.lastDC == null ? MON.findIndex(m => m[0] === "식비") : +S.lastDC) ? "selected" : ""}>${n}</option>`).join("")}</select></div>
     <input class="txt" id="dM" placeholder="어디서·무엇 (예: 스타벅스 커피)" aria-label="메모" style="width:100%;margin-top:6px" value="${ed ? esc(ed.m || "") : ""}">
     <div class="seg" style="margin:8px 0 0">${PAYS.map(([pk, pn]) => `<button data-dpay="${pk}" class="${(dPay || (ed && ed.p) || S.lastPay || "chk") === pk ? "on" : ""}">${pn}</button>`).join("")}</div>
     <div class="row it" style="border:0;padding-bottom:0"><span>금액</span><span style="display:flex;align-items:center;gap:6px"><input class="num" style="width:120px" type="text" inputmode="decimal" id="dV" placeholder="0" aria-label="금액" value="${ed ? comma(String(ed.v)) : ""}"><span class="u">원</span><button class="btn" id="addDaily" style="width:auto;min-height:42px;padding:0 14px">${ed ? "수정" : "추가"}</button></span></div>
@@ -480,6 +489,10 @@ document.addEventListener("click", e => {
   if (d.ded != null && curRec){ dEdit = dEdit === +d.ded ? null : +d.ded; openRec(curRec, 1); $("dailySec").scrollIntoView({ block:"start" }); return; }
   if (d.dpay && curRec){ dPay = d.dpay; const keep = { d:$("dD").value, c:$("dC").value, m:$("dM").value, v:$("dV").value }; openRec(curRec, 1); $("dD").value = keep.d; $("dC").value = keep.c; $("dM").value = keep.m; $("dV").value = keep.v; return; }
   if (d.dcancel){ dEdit = null; openRec(curRec, 1); return; }
+  if (d.catadd){ const tab = d.catadd, L = (S.cats = S.cats || { m:[], i:[] })[tab]; L.push({ n:"", fix:false }); R = calc(); const a = (tab === "m" ? MON : IRR).length - 1; (tab === "m" ? S.addM : S.addI)[a] = [{ n:"", v:0 }]; R = calc(); save(); all(); openSec(a); setTimeout(() => { const el = document.querySelector("[data-catn]"); el && el.focus(); }, 300); return; }
+  if (d.catfix != null){ const c = MON[+d.a][2]; if (c){ c.fix = d.catfix === "1"; recalc(); openSec(+d.a); } return; }
+  if (d.catdel){ const tab = d.catdel, a = +d.a, c = (tab === "m" ? MON : IRR)[a][2]; if (!c) return; if (t.dataset.armed !== "1"){ t.dataset.armed = "1"; t.textContent = "정말 지울까요? 한 번 더 누르면 지워져요"; return; }
+    c.del = true; (tab === "m" ? S.addM : S.addI)[a] = []; closeSheet(); recalc(); toast("묶음을 지웠어요"); return; }
   if (d.svt){ saveTab = d.svt; saveP(); $("pages").scrollTop = 0; return; }
   if (d.rpg && curRec){ openRec(curRec, +d.rpg); $("sheetB").scrollTop = 0; return; }
   if (d.owntg){ S.ownOpen = !S.ownOpen; save(); home(); }
@@ -531,7 +544,7 @@ function openCalcRec(k){
   $("calcRec").style.display = ""; $("calcFor").textContent = "계산한 합계를 기록에 넣어요 (원)";
   $("cD").value = td.slice(0, 7) === mk ? td : mk + "-01";
   const def = S.lastDC == null ? MON.findIndex(m => m[0] === "식비") : +S.lastDC;
-  $("cC").innerHTML = MON.map(([n], a) => isFix(a) ? "" : `<option value="${a}" ${a === def ? "selected" : ""}>${n}</option>`).join(""); $("cM").value = "";
+  $("cC").innerHTML = MON.map(([n], a) => isFix(a) || gone(MON, a) ? "" : `<option value="${a}" ${a === def ? "selected" : ""}>${n}</option>`).join(""); $("cM").value = "";
   $("calcPut").style.display = ""; $("calcPut").textContent = "기록에 넣기"; $("calcBack").textContent = "닫기";
 }
 const closeCalc = () => { $("calc").classList.remove("on"); calcT = null; calcRec = null; $("calcRec").style.display = "none"; $("calcPut").textContent = "넣고 돌아가기"; };
@@ -575,6 +588,7 @@ document.addEventListener("input", e => {
   else if (d.an) (d.an === "m" ? S.addM : S.addI)[d.a][d.j].n = v;
   else if (d.av) (d.av === "m" ? S.addM : S.addI)[d.a][d.j].v = v === "" ? 0 : v;
   else if (d.iv) S.inv[d.iv] = v === "" ? 0 : v;
+  else if (d.catn){ const c = (d.catn === "m" ? MON : IRR)[+d.a][2]; if (c){ c.n = v; R = calc(); save(); plan(); $("sheetT").textContent = (c.n || "새 묶음"); } return; }
   else if (d.nick){ S.nick = v; save(); home(); return; }
   else if (d.own) S.own[d.own] = v === "" ? 0 : v;
   else if (d.db != null) S.debts[d.db].bal = v === "" ? 0 : v; else if (d.dr != null) S.debts[d.dr].rate = v; else if (d.dp != null) S.debts[d.dp].pay = v === "" ? 0 : v;
