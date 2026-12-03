@@ -123,7 +123,7 @@ const DEBTK = [["stu","학자금 대출","취업 후 상환은 소득에 따라 
 const DEBTN = Object.fromEntries(DEBTK.map(([k, n]) => [k, n]));
 const debtPay0 = () => S.debts.reduce((t, x) => t + ((+x.bal || 0) > 0 ? (+x.pay || 0) : 0), 0);
 const ACC0 = ["입출금 통장","비상금 통장","청년미래적금","주식·ETF","연금저축 펀드","IRP"];
-const DEF = () => ({ v:1, done:false, job:"w", wage:10320, hours:20, tax:3.3, allow:0, gift:0, gen:"f", home:"p", inc:200, age:23, mil:0, bonus:0, grow:3, infl:2.5,
+const DEF = () => ({ v:1, done:false, nick:"", job:"w", wage:10320, hours:20, tax:3.3, allow:0, gift:0, gen:"f", home:"p", inc:200, age:23, mil:0, bonus:0, grow:3, infl:2.5,
   mon:{}, irr:{}, pts:{}, ptsOn:{}, addM:{}, addI:{}, inv:{ em:0, emR:2, fut:30, futT:"g", dep:0, depR:3, etf:10, etfR:6, pen:5, penR:5, tax:16.5 }, cus:[],
   accs:ACC0.slice(), rec:{}, start:null, theme:"a", own:{ em:0, dep:0, etf:0, pen:0, etc:0, jeo:0 }, ownOpen:true, debts:[] });
 let S = DEF();
@@ -245,6 +245,7 @@ function home(){
   const planAt = Y[yi].t + (Y[yi + 1].t - Y[yi].t) * (mAt - yi * 12) / 12, gap = nowV - planAt;
   const tot = Math.max(inc, R.mon + R.irr + sv);
   $("p-home").innerHTML = `<div class="hd" style="margin:0 -18px;padding:22px 18px 16px;background:var(--top)"><div style="flex:1">
+   <div style="font-size:18px;font-weight:800;color:var(--acc)">${esc(nickOf())}<span style="font-weight:600;color:var(--ink)">님</span></div>
    <div class="k">${S.age}세 · ${S.job === "w" ? "직장인" : "아르바이트"} · ${S.home === "s" ? "자취" : "본가"}</div>
    <div class="k" style="margin-top:8px">10년 뒤 모일 돈${R.debt0 ? " (대출 뺀 순자산)" : ""}</div><div class="big" style="font-size:40px;color:var(--acc)">${won(Y[10].t)}</div>
    <div class="s">원금 ${won(Y[10].p)} + <span class="${g10 >= 0 ? "gain" : "loss"}">불어난 돈 ${won(g10)}</span></div></div>
@@ -411,8 +412,12 @@ $("sheetB").addEventListener("touchend", e => { if (swX == null) return; const d
   if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5 && $("sheetT").textContent.endsWith("월 기록")){ openRec(curRec, dx < 0 ? 2 : 1); $("sheetB").scrollTop = 0; } });
 const segH = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-set="${k}" data-v="${v}" class="${S[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
 const fld = (k, l, u, note) => `<div class="row it"><span>${l}${note ? `<br><span class="s">${note}</span>` : ""}</span><span><input class="num" type="text" inputmode="decimal" data-s="${k}" value="${S[k]}" ${k === "inc" && S.job !== "w" ? "readonly" : ""}><span class="u">${u}</span></span></div>`;
+const NICKS = { f:["짠순이","알뜰공주","티끌여왕","저축요정"], m:["짠돌이","알뜰왕자","티끌대장","저축왕"] };
+const nickOf = () => (S.nick || "").trim() || NICKS[S.gen][0];
 function infoHtml(){
   return `<div class="k" style="margin-top:8px">성별</div>${segH("gen", [["f","여성"],["m","남성"]])}
+  <div class="k">닉네임</div><input class="txt" id="nickIn" data-nick="1" maxlength="10" value="${esc(S.nick || "")}" placeholder="${NICKS[S.gen][0]}" style="width:100%" aria-label="닉네임">
+  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px">${NICKS[S.gen].map(n => `<button class="ghost" data-nk="${n}" style="min-height:36px;padding:0 12px;${nickOf() === n ? "color:var(--acc);border-color:var(--acc)" : ""}">${n}</button>`).join("")}</div>
   <div class="k">지금 나는</div>${segH("job", [["w","직장인"],["a","아르바이트"]])}
   <div class="k">사는 곳</div>${segH("home", [["p","본가"],["s","자취"]])}
   ${S.job === "w" ? fld("inc", "세후 월급", "만원") + fld("bonus", "상여·성과급 (1년)", "만원") :
@@ -460,6 +465,7 @@ function all(){ theme(); home(); plan(); rec(); saveP(); fut(); document.querySe
 $("nav").onclick = e => { const b = e.target.closest("button"); if (!b) return; page = b.dataset.p; all(); $("pages").scrollTop = 0; };
 document.addEventListener("click", e => {
   const t = e.target.closest("button,[data-sec],[data-rk]"); if (!t) return; const d = t.dataset;
+  if (d.nk){ S.nick = d.nk; save(); home(); if (sheetCtx) sheetCtx(); else if ($("onb").classList.contains("on")) onb(); return; }
   if (d.svt){ saveTab = d.svt; saveP(); $("pages").scrollTop = 0; return; }
   if (d.rpg && curRec){ openRec(curRec, +d.rpg); $("sheetB").scrollTop = 0; return; }
   if (d.owntg){ S.ownOpen = !S.ownOpen; save(); home(); }
@@ -553,6 +559,7 @@ document.addEventListener("input", e => {
   else if (d.an) (d.an === "m" ? S.addM : S.addI)[d.a][d.j].n = v;
   else if (d.av) (d.av === "m" ? S.addM : S.addI)[d.a][d.j].v = v === "" ? 0 : v;
   else if (d.iv) S.inv[d.iv] = v === "" ? 0 : v;
+  else if (d.nick){ S.nick = v; save(); home(); return; }
   else if (d.own) S.own[d.own] = v === "" ? 0 : v;
   else if (d.db != null) S.debts[d.db].bal = v === "" ? 0 : v; else if (d.dr != null) S.debts[d.dr].rate = v; else if (d.dp != null) S.debts[d.dp].pay = v === "" ? 0 : v;
   else if (d.dn != null){ S.debts[d.dn].n = v; save(); return; }
