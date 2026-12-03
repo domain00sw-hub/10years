@@ -66,6 +66,12 @@ button.tint{border:0;text-align:left;font:inherit;color:inherit;width:100%;curso
 .sheet .top h2{font-size:22px;flex:1}
 .sheet .body{flex:1;overflow-y:auto;padding:8px 18px 24px}
 .back{border:0;background:none;width:44px;height:44px;margin-left:-10px;font-size:26px;color:var(--ink)}
+.grid12 button{height:46px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;background:var(--off);color:var(--offt);border:0;font-family:inherit;cursor:pointer}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:8px 0}
+.cal .wd{font-size:12px;text-align:center;color:var(--mute);padding:2px 0}.cal .wd:first-child{color:var(--up)}.cal .wd:last-child{color:var(--dn)}
+.cal button{min-height:52px;border:1px solid var(--line);border-radius:10px;background:var(--paper);color:var(--ink);font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 1px;cursor:pointer}
+.cal button b{font-size:13px}.cal button small{font-size:10px;margin-top:3px;color:var(--acc);font-weight:700;letter-spacing:-.3px}
+.cal button.has{background:var(--blush)}.cal button.big{background:var(--c2)}.cal button.sel{outline:2px solid var(--acc);outline-offset:-1px}.cal button.td b{color:var(--acc);text-decoration:underline}.cal button:disabled{opacity:.35}
 .grid12{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px;margin:8px 0 4px}
 .grid12 span{height:46px;border-radius:10px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;background:var(--off);color:var(--offt)}
 .grid12 .ok{background:var(--main);color:var(--on);font-weight:700}.grid12 .no{background:var(--paper);border:1px solid var(--line);color:var(--mute)}.grid12 .now{border:2px dashed var(--acc);color:var(--acc);font-weight:700;background:var(--paper)}
@@ -457,13 +463,47 @@ function openSec(a){
   if (cc) h += `<button class="btn line" data-catdel="${spTab}" data-a="${a}" style="margin-top:22px;border-style:solid;border-color:var(--dn);color:var(--dn)">이 묶음 지우기</button>`;
   openSheet(`${data[a][0]} ${wonW((spTab === "m" ? R.monS : R.irrS)[a])}${spTab === "i" ? "/년" : ""}`, h);
 }
+// ---------- 달력 ----------
+let calDay = null, calEd = null, calPay = null;
+const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+function openCal(k, day){
+  const td = ymd(new Date()); if (day) calDay = day; if (!calDay || calDay.slice(0, 7) !== k) calDay = k === NOW ? td : k + "-01";
+  sheetCtx = () => openCal(k); curRec = null;
+  const [yy, mm] = k.split("-").map(Number), first = new Date(yy, mm - 1, 1).getDay(), days = new Date(yy, mm, 0).getDate(), r = S.rec[k] || { pay:"", sp:{}, bal:{} };
+  const L = (r.daily || []).map((x, i) => ({ ...x, i })), byD = {}; L.forEach(x => byD[x.d] = (byD[x.d] || 0) + (+x.v || 0));
+  const tot = L.reduce((a, x) => a + (+x.v || 0), 0), mx = Math.max(1, ...Object.values(byD)), nDays = k === NOW ? new Date().getDate() : days;
+  const shift = n => ymOf(new Date(yy, mm - 1 + n, 1));
+  let g = "일월화수목금토".split("").map(w => `<div class="wd">${w}</div>`).join("") + "<div></div>".repeat(first);
+  for (let i = 1; i <= days; i++){ const dd = `${k}-${String(i).padStart(2, "0")}`, v = byD[dd] || 0;
+    g += `<button data-cday="${dd}" class="${v ? (v >= mx * .6 ? "big" : "has") : ""} ${dd === calDay ? "sel" : ""} ${dd === td ? "td" : ""}" ${dd > td ? "disabled" : ""}><b>${i}</b>${v ? `<small>${v >= 10000 ? (Math.round(v / 1000) / 10) + "만" : comma(String(v))}</small>` : ""}</button>`; }
+  const dt = new Date(calDay + "T00:00:00"), dl = L.filter(x => x.d === calDay), dsum = dl.reduce((a, x) => a + (+x.v || 0), 0), ed = calEd != null ? L.find(x => x.i === calEd) : null;
+  const pay = calPay || (ed && ed.p) || S.lastPay || "chk", defC = ed && ed.c != null ? +ed.c : S.lastDC == null ? MON.findIndex(m => m[0] === "식비") : +S.lastDC;
+  openSheet(`${yy}년 ${mm}월 달력`, `<div class="row" style="margin:6px 0 0"><button class="ghost" data-cal="${shift(-1)}" style="padding:0 12px">‹ 지난달</button>${k < NOW ? `<button class="ghost" data-cal="${shift(1)}" style="padding:0 12px">다음 달 ›</button>` : ""}</div>
+   <div class="cal">${g}</div>
+   <div class="tint row"><span>이달 그때그때 쓴 돈<br><span class="s">하루 평균 ${comma(String(Math.round(tot / Math.max(1, nDays))))}원</span></span><b style="font-size:20px">${comma(String(tot))}원</b></div>
+   <div class="row" style="margin-top:16px;padding:8px 12px;background:var(--blush);border-radius:12px"><b>${mm}월 ${dt.getDate()}일 (${"일월화수목금토"[dt.getDay()]})</b><b>${comma(String(dsum))}원</b></div>
+   ${dl.length ? dl.map(x => `<div class="row it noal" style="${calEd === x.i ? "outline:2px solid var(--mark);border-radius:10px;padding-inline:8px" : ""}"><button data-ced="${x.i}" style="flex:1;border:0;background:none;text-align:left;font:inherit;color:inherit;padding:0;cursor:pointer"><span class="dtag">${x.c == null || !MON[x.c] ? "미분류" : MON[x.c][0]}</span>${x.p ? `<span class="dtag" style="${x.p === "crd" ? "background:var(--dn);color:#fff" : ""}">${payN(x.p)}</span>` : ""}${esc(x.m || "")}<br><span class="s">${calEd === x.i ? "고치는 중 · 아래 칸에서 바꿔요" : "눌러서 고치기"}</span></button><span style="display:flex;align-items:center;gap:6px"><b>${comma(String(x.v))}원</b><button class="ghost" data-cdx="${x.i}" aria-label="지우기" style="min-height:34px;padding:0 9px">✕</button></span></div>`).join("") : `<div class="s" style="padding:10px 4px">이날 적은 게 없어요. 아래에서 적어요.</div>`}
+   <div class="card" style="margin:10px 0 0;padding:12px"><b style="color:var(--acc)">${ed ? "✏️ 고치기" : "＋ 이날 쓴 돈 적기"}</b>
+    <div class="row" style="gap:6px;margin-top:8px"><select class="txt" id="calC" style="flex:1" aria-label="항목">${MON.map(([n], a) => isFix(a) || gone(MON, a) ? "" : `<option value="${a}" ${a === defC ? "selected" : ""}>${n}</option>`).join("")}</select></div>
+    <input class="txt" id="calM" placeholder="어디서·무엇 (예: 스타벅스 커피)" style="width:100%;margin-top:6px" value="${ed ? esc(ed.m || "") : ""}" aria-label="메모">
+    <div class="seg" style="margin:8px 0 0">${PAYS.map(([pk, pn]) => `<button data-cpay="${pk}" class="${pay === pk ? "on" : ""}">${pn}</button>`).join("")}</div>
+    <div class="row it noal" style="border:0;padding-bottom:0"><span>금액</span><span style="display:flex;align-items:center;gap:6px"><input class="num" style="width:120px" type="text" inputmode="decimal" id="calV" placeholder="0" aria-label="금액" value="${ed ? comma(String(ed.v)) : ""}"><span class="u">원</span><button class="btn" id="calAdd" style="width:auto;min-height:42px;padding:0 14px">${ed ? "수정" : "추가"}</button></span></div>
+    ${ed ? `<button class="ghost" data-ccancel="1" style="margin-top:8px">고치기 취소</button>` : ""}</div>
+   <button class="btn line" data-rk="${k}" style="margin-top:14px">${mm}월 기록 전체 보기 (월급·고정비·잔고)</button>`);
+  $("calAdd").onclick = () => { const v = +$("calV").value.replace(/,/g, ""); if (!(v > 0)){ toast("금액을 넣어 주세요"); return; }
+    const rr = S.rec[k] = S.rec[k] || { pay:"", sp:{}, bal:{} }; rr.daily = rr.daily || []; const item = { d:calDay, v, c:+$("calC").value, m:$("calM").value.trim(), p:calPay || (ed && ed.p) || S.lastPay || "chk" };
+    S.lastDC = item.c; S.lastPay = item.p; calPay = null;
+    if (ed){ rr.daily[calEd] = item; calEd = null; toast("고쳤어요"); } else { rr.daily.push(item); toast(`${comma(String(v))}원 적었어요`); }
+    save(); R = calc(); all(); openCal(k); };
+}
 // ---------- 기록 ----------
 function rec(){
   const cur = S.rec[NOW], spent = cur ? recMonSp(cur) : 0, irrNow = cur ? recIrrSp(cur) : 0, irrY = IRR.reduce((t, _, a) => t + irrYear(NOW.slice(0, 4), a), 0), saved = cur ? recSaved(cur) : 0, goal = R.goal, y = NOW.slice(0, 4);
   const d = new Date(), last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
   const cells = Array.from({ length:12 }, (_, i) => { const k = `${y}-${String(i + 1).padStart(2, "0")}`, r = S.rec[k];
     const st = k === NOW ? (r && r.pay ? (recSaved(r) >= goal ? "ok" : "now") : "now") : r && r.pay ? (recSaved(r) >= goal ? "ok" : "no") : "";
-    return `<span class="${st}">${i + 1}월${st === "ok" ? "<small>달성</small>" : st === "no" ? "<small>아쉬움</small>" : st === "now" ? "<small>이번 달</small>" : ""}</span>`; }).join("");
+    const inner = `${i + 1}월${st === "ok" ? "<small>달성</small>" : st === "no" ? "<small>아쉬움</small>" : st === "now" ? "<small>이번 달</small>" : ""}`;
+    return k <= NOW ? `<button class="${st}" data-cal="${k}" aria-label="${i + 1}월 달력">${inner}</button>` : `<span class="${st}">${inner}</span>`; }).join("");
   const hist = recKeys().reverse().filter(k => S.rec[k].pay).slice(0, 12).map(k => { const r = S.rec[k], dv = recSaved(r) - goal, pk = prevKey(k), db = pk ? recBal(r) - recBal(S.rec[pk]) : 0;
     return `<button class="sec" data-rk="${k}"><span class="row"><b>${k.replace("-", "년 ")}월</b><b>저축 ${wonW(recSaved(r))}</b></span><span class="row s"><span>잔고 합계 ${wonW(recBal(r))} ${pk ? `<span class="${db >= 0 ? "gain" : "loss"}">${sgW(db)}</span>` : ""}</span><span class="${dv >= 0 ? "gain" : "loss"}">목표보다 ${sgW(dv)}</span></span></button>`; }).join("");
   $("p-rec").innerHTML = `<div class="hd"><div><h1>기록</h1><p>실제로 쓰고 모은 돈을 매달 쌓아요</p></div><button class="ghost" id="recCalc" style="display:flex;align-items:center;gap:4px;color:var(--acc);border-color:var(--acc)"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="2" width="16" height="20" rx="3"/><path d="M8 6h8v4H8zM8 14h2M14 14h2M8 18h2M14 18h2"/></svg>계산기</button></div>
@@ -474,9 +514,9 @@ function rec(){
    <span class="bar" style="height:10px;margin:4px 0 8px;background:var(--track)"><i style="width:${Math.min(100, spent / (R.mon || 1) * 100)}%;background:var(--sp1)"></i></span>
    <div class="row" style="font-size:14px"><span>비정기 지출 1년 계획 ${wonW(R.irr * 12)}</span><b>올해 ${wonW(irrY)}${irrNow ? ` · 이번 달 ${wonW(irrNow)}` : ""}</b></div>
    <span class="bar" style="height:10px;margin:4px 0 12px;background:var(--track)"><i style="width:${Math.min(100, irrY / (R.irr * 12 || 1) * 100)}%;background:var(--sp2)"></i></span>
-   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn line" data-rkd="${NOW}">+ 오늘 쓴 돈 적기</button><button class="btn" data-rk="${NOW}">${+NOW.slice(5)}월 기록하기</button></div></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><button class="btn line" data-cal="${NOW}">📅 달력에서 적기</button><button class="btn" data-rk="${NOW}">${+NOW.slice(5)}월 기록하기</button></div></div>
   <div class="row"><b>${y}년 목표 달성</b>${streak() ? `<span class="gain">${streak()}달 연속 달성</span>` : ""}</div>
-  <div class="grid12">${cells}</div><div class="s" style="margin-bottom:12px">달성 = 실제 수입 − 쓴 돈이 저축 목표 이상</div>
+  <div class="grid12">${cells}</div><div class="s" style="margin-bottom:12px">달성 = 실제 수입 − 쓴 돈이 저축 목표 이상 · 달을 누르면 달력으로 봐요</div>
   ${hist || `<div class="tint s">아직 쌓인 기록이 없어요. 이번 달부터 기록해 보세요. 지난달 것도 ‹ 버튼으로 넣을 수 있어요.</div>`}`;
 }
 let recPg = 1, dEdit = null, dPay = null;
@@ -627,6 +667,12 @@ document.addEventListener("click", e => {
   if (d.catfix != null){ const c = MON[+d.a][2]; if (c){ c.fix = d.catfix === "1"; recalc(); openSec(+d.a); } return; }
   if (d.catdel){ const tab = d.catdel, a = +d.a, c = (tab === "m" ? MON : IRR)[a][2]; if (!c) return; if (t.dataset.armed !== "1"){ t.dataset.armed = "1"; t.textContent = "정말 지울까요? 한 번 더 누르면 지워져요"; return; }
     c.del = true; (tab === "m" ? S.addM : S.addI)[a] = []; closeSheet(); recalc(); toast("묶음을 지웠어요"); return; }
+  if (d.cal){ calEd = null; calPay = null; if (curRec || !$("sheet").classList.contains("on")) calDay = null; openCal(d.cal); $("sheetB").scrollTop = 0; return; }
+  if (d.cday){ calDay = d.cday; calEd = null; openCal(d.cday.slice(0, 7)); return; }
+  if (d.ced != null){ calEd = calEd === +d.ced ? null : +d.ced; calPay = null; openCal(calDay.slice(0, 7)); setTimeout(() => { const el = $("calV"); el && el.scrollIntoView({ block:"center" }); }, 30); return; }
+  if (d.ccancel){ calEd = null; openCal(calDay.slice(0, 7)); return; }
+  if (d.cpay){ calPay = d.cpay; const keep = { c:$("calC").value, m:$("calM").value, v:$("calV").value }; openCal(calDay.slice(0, 7)); $("calC").value = keep.c; $("calM").value = keep.m; $("calV").value = keep.v; return; }
+  if (d.cdx != null){ const k = calDay.slice(0, 7), rr = S.rec[k]; if (rr && rr.daily){ rr.daily.splice(+d.cdx, 1); calEd = null; save(); R = calc(); all(); openCal(k); toast("지웠어요"); } return; }
   if (d.svt){ saveTab = d.svt; saveP(); $("pages").scrollTop = 0; return; }
   if (d.rpg && curRec){ openRec(curRec, +d.rpg); $("sheetB").scrollTop = 0; return; }
   if (d.owntg){ S.ownOpen = !S.ownOpen; save(); home(); }
