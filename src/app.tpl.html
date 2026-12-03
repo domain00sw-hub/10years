@@ -249,7 +249,7 @@ function home(){
   const planAt = Y[yi].t + (Y[yi + 1].t - Y[yi].t) * (mAt - yi * 12) / 12, gap = nowV - planAt;
   const tot = Math.max(inc, R.mon + R.irr + sv);
   $("p-home").innerHTML = `<div class="hd" style="margin:0 -18px;padding:22px 18px 16px;background:var(--top)"><div style="flex:1">
-   <div style="font-size:18px;font-weight:800;color:var(--acc)">${esc(nickOf())}<span style="font-weight:600;color:var(--ink)">님</span></div>
+   ${nickOf() ? `<div style="font-size:18px;font-weight:800;color:var(--acc)">${esc(nickOf())}<span style="font-weight:600;color:var(--ink)">님</span></div>` : ""}
    <div class="k">${S.age}세 · ${S.job === "w" ? "직장인" : "아르바이트"} · ${S.home === "s" ? "자취" : "본가"}</div>
    <div class="k" style="margin-top:8px">10년 뒤 모일 돈${R.debt0 ? " (대출 뺀 순자산)" : ""}</div><div class="big" style="font-size:40px;color:var(--acc)">${wonW(Y[10].t)}</div>
    <div class="s">원금 ${wonW(Y[10].p)} + <span class="${g10 >= 0 ? "gain" : "loss"}">불어난 돈 ${wonW(g10)}</span></div></div>
@@ -433,11 +433,10 @@ $("sheetB").addEventListener("touchend", e => { if (swX == null) return; const d
 const segH = (k, opts) => `<div class="seg">${opts.map(([v, t]) => `<button data-set="${k}" data-v="${v}" class="${S[k] === v ? "on" : ""}">${t}</button>`).join("")}</div>`;
 const fld = (k, l, u, note) => `<div class="row it"><span>${l}${note ? `<br><span class="s">${note}</span>` : ""}</span><span><input class="num" type="text" inputmode="decimal" data-s="${k}" ${u === "만원" ? `data-won="1" value="${inW(S[k])}"` : `value="${S[k]}"`} ${k === "inc" && S.job !== "w" ? "readonly" : ""}><span class="u">${u === "만원" ? "원" : u}</span></span></div>`;
 const NICKS = { f:["짠순이","알뜰공주","티끌여왕","저축요정"], m:["짠돌이","알뜰왕자","티끌대장","저축왕"] };
-const nickOf = () => (S.nick || "").trim() || NICKS[S.gen][0];
+const nickOf = () => (S.nick || "").trim();
 function infoHtml(){
   return `<div class="k" style="margin-top:8px">성별</div>${segH("gen", [["f","여성"],["m","남성"]])}
-  <div class="k">닉네임</div><input class="txt" id="nickIn" data-nick="1" maxlength="10" value="${esc(S.nick || "")}" placeholder="${NICKS[S.gen][0]}" style="width:100%" aria-label="닉네임">
-  <div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px">${NICKS[S.gen].map(n => `<button class="ghost" data-nk="${n}" style="min-height:36px;padding:0 12px;${nickOf() === n ? "color:var(--acc);border-color:var(--acc)" : ""}">${n}</button>`).join("")}</div>
+  <div class="k">닉네임</div><input class="txt" id="nickIn" data-nick="1" maxlength="10" value="${esc(S.nick || "")}" placeholder="닉네임을 넣어 주세요" style="width:100%;margin-bottom:14px" aria-label="닉네임">
   <div class="k">지금 나는</div>${segH("job", [["w","직장인"],["a","아르바이트"]])}
   <div class="k">사는 곳</div>${segH("home", [["p","본가"],["s","자취"]])}
   ${S.job === "w" ? fld("inc", "세후 월급", "만원") + fld("bonus", "상여·성과급 (1년)", "만원") :
