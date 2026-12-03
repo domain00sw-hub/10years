@@ -47,6 +47,11 @@ button.tint{border:0;text-align:left;font:inherit;color:inherit;width:100%;curso
 .seg button.on{background:var(--main);color:var(--on);font-weight:700}
 .num[data-won]{width:136px!important}.num[data-won].sm{width:104px!important}
 .dtag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:9px;background:var(--blush);color:var(--acc);margin-right:4px}
+.row.it:not(.noal) > span:first-child{flex:1;min-width:0}
+.row.it:not(.noal) > span:last-child:has(> input.num){flex:none;display:inline-flex!important;flex-wrap:wrap;justify-content:flex-end;align-items:center;gap:2px 0;width:222px;max-width:none!important}
+.row.it:not(.noal) > span:last-child > input.num{width:122px!important}
+.row.it:not(.noal) > span:last-child > .u{flex:none;width:36px;padding-left:6px;text-align:left;white-space:nowrap}
+.row.it:not(.noal) > span:last-child > .cbtn{margin-right:6px}
 .num{width:84px;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;text-align:right;font-size:16px;background:var(--paper)}
 .txt{flex:1;height:42px;border:1px solid var(--line);border-radius:10px;padding:0 10px;font-size:16px;background:var(--paper)}
 .u{font-size:13px;color:var(--mute);margin-left:4px}
@@ -368,8 +373,7 @@ function openRec(k, pg){
    <div class="card" style="margin:8px 0 0;padding:10px 12px"><div class="row" style="gap:6px"><input class="txt" type="date" id="dD" value="${ed ? ed.d : dd0}" min="${k}-01" max="${k}-31" style="flex:0 0 140px" aria-label="날짜"><select class="txt" id="dC" style="flex:1" aria-label="항목">${MON.map(([n], a) => isFix(a) || gone(MON, a) ? "" : `<option value="${a}" ${a === (ed && ed.c != null ? +ed.c : S.lastDC == null ? MON.findIndex(m => m[0] === "식비") : +S.lastDC) ? "selected" : ""}>${n}</option>`).join("")}</select></div>
     <input class="txt" id="dM" placeholder="어디서·무엇 (예: 스타벅스 커피)" aria-label="메모" style="width:100%;margin-top:6px" value="${ed ? esc(ed.m || "") : ""}">
     <div class="seg" style="margin:8px 0 0">${PAYS.map(([pk, pn]) => `<button data-dpay="${pk}" class="${(dPay || (ed && ed.p) || S.lastPay || "chk") === pk ? "on" : ""}">${pn}</button>`).join("")}</div>
-    <div class="row it" style="border:0;padding-bottom:0"><span>금액</span><span style="display:flex;align-items:center;gap:6px"><input class="num" style="width:120px" type="text" inputmode="decimal" id="dV" placeholder="0" aria-label="금액" value="${ed ? comma(String(ed.v)) : ""}"><span class="u">원</span><button class="btn" id="addDaily" style="width:auto;min-height:42px;padding:0 14px">${ed ? "수정" : "추가"}</button></span></div>
-    <button class="ghost" id="dCalc" style="width:100%;margin-top:8px;color:var(--acc);border-color:var(--acc)">🧮 여러 개 더해서 넣기 (계산기)</button></div>
+    <div class="row it noal" style="border:0;padding-bottom:0"><span>금액</span><span style="display:flex;align-items:center;gap:6px"><input class="num" style="width:120px" type="text" inputmode="decimal" id="dV" placeholder="0" aria-label="금액" value="${ed ? comma(String(ed.v)) : ""}"><span class="u">원</span><button class="btn" id="addDaily" style="width:auto;min-height:42px;padding:0 14px">${ed ? "수정" : "추가"}</button></span></div></div>
    ${dayRows}<div class="row it"><b>그때그때 쓴 돈 합계</b><b>${comma(String((r.daily || []).reduce((a, x) => a + (+x.v || 0), 0)))}원</b></div>
    ${Object.keys(dc).length ? `<div class="tint" style="margin-top:8px"><div class="s" style="margin-bottom:4px">항목별 합계</div>${Object.entries(dc).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="row" style="padding:3px 0"><span>${c < 0 || !MON[c] ? "미분류" : MON[c][0]}</span><b>${comma(String(v))}원</b></div>`).join("")}${(() => { const pm = {}; (r.daily || []).forEach(x => { if (x.p) pm[x.p] = (pm[x.p] || 0) + (+x.v || 0); }); return Object.keys(pm).length ? `<div class="s" style="margin:8px 0 4px;border-top:1px dashed var(--line);padding-top:6px">결제 수단별</div>` + PAYS.filter(([pk]) => pm[pk]).map(([pk, pn]) => `<div class="row" style="padding:3px 0"><span>${pn}${pk === "crd" ? ` <span class="s">· 다음 달 카드값으로 나가요</span>` : ""}</span><b>${comma(String(pm[pk]))}원</b></div>`).join("") : ""; })()}</div>` : ""}
    <div style="font-weight:700;color:var(--acc);margin-top:14px">매달 나가는 돈 (묶음별로 대충) · 원</div><div class="s">고정비는 그대로 넣고, 생활비는 날짜별로 안 적은 것만 더 넣어요.</div>${spRows}
@@ -447,16 +451,10 @@ function openSettings(){
   sheetCtx = openSettings;
   openSheet("내 정보", `<div class="k" style="margin-top:8px">화면</div>${segH("theme", [["a","폰 설정 따라"],["l","밝게"],["d","어둡게"]])}` +
     infoHtml() + fld("grow", "월급 오르는 속도", "%/년") + fld("infl", "물가 오르는 속도", "%/년") +
-    `<div class="k" style="margin-top:22px">되돌리기 · 지우기</div>
-    <button class="btn line" id="resetP" style="margin-top:6px">계획만 예시 금액으로 되돌리기</button>
-    <p class="s" style="margin:4px 2px 0">지출 계획·굴리기 계획만 처음 예시로 돌아가요. 내 정보와 매달 기록은 그대로예요.</p>
-    <button class="btn line" id="wipe" style="margin-top:12px">매달 기록만 지우기</button>
-    <p class="s" style="margin:4px 2px 0">기록 탭에 쌓은 월급·지출·잔고만 지워요. 계획과 내 정보는 그대로예요.</p>
-    <button class="btn line" id="factory" style="margin-top:12px;border-style:solid;border-color:var(--dn);color:var(--dn)">처음부터 다시 시작 (전부 지우기)</button>
-    <p class="s" style="margin:4px 2px 0">앱을 처음 깔았을 때처럼 모두 지우고 '처음 시작' 화면으로 돌아가요.</p>`);
+    `<div class="card" style="margin-top:22px"><b style="font-size:17px">데이터 관리</b><div class="s" style="margin:2px 0 6px">평소엔 쓸 일 없어요. 처음부터 다시 하고 싶을 때만 써요.</div><div class="row it" style="gap:10px"><span><b>계획 금액 되돌리기</b><br><span class="s">계획 탭에서 바꾼 지출·저축 금액을 처음 예시로 돌려요.<br>기록과 내 정보는 그대로예요.</span></span><button class="ghost" id="resetP" style="flex:none;color:var(--acc);border-color:var(--acc)">되돌리기</button></div><div class="row it" style="gap:10px"><span><b>가계부 기록 지우기</b><br><span class="s">기록 탭에 적은 월급·쓴 돈·잔고를 모두 지워요.<br>계획과 내 정보는 그대로예요.</span></span><button class="ghost" id="wipe" style="flex:none;color:var(--dn);border-color:var(--dn)">지우기</button></div><div class="row it" style="gap:10px"><span><b>앱 초기화</b><br><span class="s">모든 정보를 지우고 처음 시작 화면으로 돌아가요.</span></span><button class="ghost" id="factory" style="flex:none;color:var(--dn);border-color:var(--dn)">초기화</button></div></div>`);
   $("resetP").onclick = () => { S.mon = {}; S.irr = {}; S.addM = {}; S.addI = {}; S.pts = {}; S.ptsOn = {}; Object.assign(S.inv, INVP[S.job]); save(); recalc(); openSettings(); toast("예시 금액으로 되돌렸어요"); };
-  let armed = 0; $("wipe").onclick = e => { if (Date.now() - armed > 3000){ armed = Date.now(); e.target.textContent = "정말 지울까요? 한 번 더 누르면 지워져요"; return; } S.rec = {}; save(); recalc(); openSettings(); toast("매달 기록을 지웠어요"); };
-  let armedF = 0; $("factory").onclick = e => { if (Date.now() - armedF > 3000){ armedF = Date.now(); e.target.textContent = "정말 전부 지울까요? 한 번 더 누르면 지워져요"; return; }
+  let armed = 0; $("wipe").onclick = e => { if (Date.now() - armed > 3000){ armed = Date.now(); e.target.textContent = "한 번 더"; toast("한 번 더 누르면 기록을 지워요"); return; } S.rec = {}; save(); recalc(); openSettings(); toast("매달 기록을 지웠어요"); };
+  let armedF = 0; $("factory").onclick = e => { if (Date.now() - armedF > 3000){ armedF = Date.now(); e.target.textContent = "한 번 더"; toast("한 번 더 누르면 전부 지워요"); return; }
     const th = S.theme; S = DEF(); S.theme = th; S.start = NOW; save(); R = calc(); page = "home"; $("sheet").classList.remove("on"); sheetCtx = null; all(); onb(); toast("처음 상태로 돌아갔어요"); };
 }
 function onb(){
@@ -560,7 +558,7 @@ $("calc").onclick = e => { if (e.target.id === "calc") closeCalc(); };
 $("calcPut").onclick = () => { const v = calcEval(calcE.replace(/−/g, "-")), t = calcT;
   if (calcRec){ const w = Math.round(v); if (isNaN(v) || !(w > 0)){ toast("계산한 금액이 없어요"); return; }
     const d = $("cD").value || NOW + "-01", k = d.slice(0, 7), c = +$("cC").value, r = S.rec[k] = S.rec[k] || { pay:"", sp:{}, bal:{} };
-    S.lastDC = c; (r.daily = r.daily || []).push({ d, v:w, c, m:$("cM").value.trim() }); save(); R = calc(); closeCalc(); all();
+    S.lastDC = c; const pay = dPay || S.lastPay || "chk"; (r.daily = r.daily || []).push({ d, v:w, c, m:$("cM").value.trim(), p:pay }); S.lastPay = pay; dPay = null; save(); R = calc(); closeCalc(); all();
     if (curRec) openRec(curRec, 1); toast(`${+d.slice(5, 7)}/${+d.slice(8)} ${MON[c][0]} ${comma(String(w))}원 넣었어요`); return; }
   if (isNaN(v) || !t) return;
   const ds = JSON.stringify(t.dataset), sc = t.closest("#sheetB") ? "#sheetB" : t.closest("#onb") ? "#onb" : ".page.on"; closeCalc();
@@ -570,7 +568,9 @@ $("calcPut").onclick = () => { const v = calcEval(calcE.replace(/−/g, "-")), t
 // 항목 이름을 누르면 그 칸 계산기 (숫자 칸이 있는 줄만)
 const markCalc = root => root.querySelectorAll && root.querySelectorAll(".row.it").forEach(r => { const inp = r.querySelector('input[inputmode="decimal"]:not([readonly])'), sp = r.querySelector(":scope > span:first-child"); if (!inp || !sp) return; sp.classList.add("cl");
   if (!(inp.previousElementSibling && inp.previousElementSibling.classList.contains("cbtn"))){ const b = document.createElement("button"); b.type = "button"; b.className = "cbtn"; b.setAttribute("aria-label", "계산기"); inp.parentElement.style.display = "inline-flex"; inp.parentElement.style.alignItems = "center"; inp.before(b); } });
-document.addEventListener("click", e => { const cb = e.target.closest(".cbtn"); if (cb){ e.stopPropagation(); const row = cb.closest(".row.it"), sp0 = row && row.querySelector(":scope > span:first-child"); openCalc(cb.nextElementSibling, sp0 ? (sp0.childNodes[0] && sp0.childNodes[0].textContent || sp0.textContent).trim() : ""); return; }
+document.addEventListener("click", e => { const cb = e.target.closest(".cbtn"); if (cb && cb.nextElementSibling && cb.nextElementSibling.id === "dV"){ e.stopPropagation();
+    const f = { d:$("dD").value, c:$("dC").value, m:$("dM").value, v:$("dV").value.replace(/,/g, "") }; openCalcRec(curRec || NOW); if (f.d) $("cD").value = f.d; $("cC").value = f.c; $("cM").value = f.m; if (+f.v){ calcE = f.v; calcShow(); } return; }
+  if (cb){ e.stopPropagation(); const row = cb.closest(".row.it"), sp0 = row && row.querySelector(":scope > span:first-child"); openCalc(cb.nextElementSibling, sp0 ? (sp0.childNodes[0] && sp0.childNodes[0].textContent || sp0.textContent).trim() : ""); return; }
   const sp = e.target.closest(".row.it > span.cl"); if (!sp) return; const inp = sp.parentElement.querySelector('input[inputmode="decimal"]'); if (!inp) return;
   const lab = (sp.childNodes[0] && sp.childNodes[0].textContent || sp.textContent).trim(); openCalc(inp, lab); }, true);
 // 숫자 칸 쉼표: 1000 → 1,000 (치는 동안에도, 커서는 제자리)
