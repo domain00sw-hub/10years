@@ -399,6 +399,47 @@ function ownCard(){
     ${S.ownOpen ? "" : `<div class="s" style="margin-top:6px">금액을 가려 뒀어요. 열기를 누르면 보이고 고칠 수 있어요.</div>`}
     ${S.ownOpen ? rows + `<div class="s" style="margin-top:8px">지금 가진 돈에서 출발해 10년 뒤를 계산해요. 보증금은 늘지 않고 그대로 있는 돈으로 쳐요.</div>` : ""}</div>`;
 }
+// ---------- 게임: 레벨 · 미션 · 무지출 · 배지 · 26주 ----------
+const LV = [[0,"새싹 저금러","🌱"],[60,"동전 줍줍러","🪙"],[160,"짠테크 견습생","🐣"],[320,"티끌 수집가","🧺"],[520,"절약 고수","🥋"],[800,"목돈 장인","💰"],[1200,"굴리기 달인","📈"],[1800,"재테크 마스터","🏆"],[2600,"경제적 자유인","🦅"]];
+const QUESTS = ["오늘은 배달 대신 집밥 먹기","커피는 텀블러나 회사 커피로","정기결제 목록 한 번 훑어보기","오늘 쓴 돈 1건 이상 적기","장바구니에 넣고 사지 않기 (3일 기다리기)","한 정거장 걸어가기","냉장고 재료로 한 끼 해결","카드 포인트·쿠폰 확인하기","오늘 하루 무지출 도전","통장 잔고 한 번 적어 두기","편의점 대신 집에 있는 간식","택시 대신 대중교통","안 쓰는 물건 하나 중고로 올리기","도시락 싸 가기"];
+const qOf = dd => QUESTS[[...dd].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % QUESTS.length];
+const STEP26 = [1000, 2000, 3000, 5000, 10000];
+const allDaily = () => Object.values(S.rec).flatMap(r => r.daily || []);
+function nsStreak(){ const N = S.nospend || {}, d = new Date(); let n = 0; if (!N[ymd(d)]) d.setDate(d.getDate() - 1); while (N[ymd(d)]){ n++; d.setDate(d.getDate() - 1); } return n; }
+function bestNs(){ const ks = Object.keys(S.nospend || {}).filter(k => S.nospend[k]).sort(); let best = 0, cur = 0, prev = null; ks.forEach(k => { const d = new Date(k + "T00:00:00"); if (prev && (d - prev) / 864e5 === 1) cur++; else cur = 1; best = Math.max(best, cur); prev = d; }); return best; }
+function xpOf(){
+  const days = new Set(allDaily().map(x => x.d)).size, ns = Object.values(S.nospend || {}).filter(Boolean).length, tips = Object.values(S.tipOn || {}).filter(Boolean).length;
+  const months = recKeys().filter(k => k < NOW && S.rec[k].pay !== "" && S.rec[k].pay != null && recSaved(S.rec[k]) >= R.goal).length, ms = Object.keys(S.msDone || {}).length;
+  const qs = Object.values(S.quest || {}).filter(Boolean).length, wk = (S.c26 && S.c26.w ? S.c26.w.filter(Boolean).length : 0);
+  return days * 10 + ns * 20 + tips * 5 + months * 100 + ms * 150 + qs * 15 + wk * 10;
+}
+function lvOf(xp){ let i = 0; LV.forEach((l, j) => { if (xp >= l[0]) i = j; }); const nx = LV[i + 1]; return { i, n:LV[i][1], ic:LV[i][2], xp, cur:LV[i][0], nx:nx ? nx[0] : null, pct:nx ? Math.round((xp - LV[i][0]) / (nx[0] - LV[i][0]) * 100) : 100 }; }
+function badges(){
+  const D = allDaily(), ns = bestNs(), c26 = S.c26 && S.c26.w ? S.c26.w.filter(Boolean).length : 0, ms = Object.keys(S.msDone || {}).length, lv = lvOf(xpOf()).i;
+  return [["✍️","첫 기록","쓴 돈을 처음 적었어요", D.length > 0],["📅","열흘 기록","10일 이상 적었어요", new Set(D.map(x => x.d)).size >= 10],
+   ["🐷","무지출 첫날","하루 무지출 도장", ns >= 1],["🔥","무지출 3연속","3일 연속 무지출", ns >= 3],["🌋","무지출 7연속","일주일 연속 무지출", ns >= 7],
+   ["🎯","첫 미션","오늘의 미션 완료", Object.values(S.quest || {}).some(Boolean)],["🏅","미션 10개","미션 10번 완료", Object.values(S.quest || {}).filter(Boolean).length >= 10],
+   ["🚩","1차 목표","500만 원 달성", ms >= 1],["🏁","3차 목표","2천만 원 달성", ms >= 3],["🌱","절약 실천","절약 팁 3개 체크", Object.values(S.tipOn || {}).filter(Boolean).length >= 3],
+   ["🪜","26주 반환점","26주 챌린지 13주", c26 >= 13],["👑","26주 완주","26주 챌린지 완주", c26 >= 26],["📈","계획 돌파","저축 목표 달성한 달", recKeys().some(k => k < NOW && S.rec[k].pay !== "" && S.rec[k].pay != null && recSaved(S.rec[k]) >= R.goal)],["🦅","레벨 5","절약 고수 이상", lv >= 4]];
+}
+function party(icon, sub, title, body){ $("partyB").innerHTML = `<div style="font-size:54px">${icon}</div><div class="s" style="margin-top:6px">${sub}</div><div class="big" style="font-size:26px;color:var(--acc);margin-top:2px">${title}</div><p class="s" style="margin:8px 0 16px">${body}</p><button class="btn" id="partyX">계속 걸어가기</button>`;
+  $("party").classList.add("on"); $("partyX").onclick = () => $("party").classList.remove("on");
+  for (let i = 0; i < 24; i++){ const c = document.createElement("span"); c.className = "confetti"; c.textContent = ["🎉","✨","💰","🐷","🌸"][i % 5]; c.style.left = Math.random() * 100 + "vw"; c.style.animationDelay = Math.random() * .8 + "s"; document.body.appendChild(c); setTimeout(() => c.remove(), 3400); } }
+function checkLv(){ const L = lvOf(xpOf()); if (S.lvSeen == null){ S.lvSeen = L.i; save(); return; } if (L.i > S.lvSeen){ S.lvSeen = L.i; save(); party(L.ic, "레벨 업!", `Lv.${L.i + 1} ${L.n}`, "모은 경험치로 한 단계 올라갔어요. 다음 레벨까지 계속 가 봐요!"); } }
+function gameCard(){
+  const L = lvOf(xpOf()), td = ymd(new Date()), q = qOf(td), qd = !!(S.quest || {})[td], st = nsStreak(), ns = !!(S.nospend || {})[td], B = badges(), got = B.filter(b => b[3]).length;
+  return `<div class="card" style="margin-top:12px"><div class="row"><span style="display:flex;align-items:center;gap:10px"><span style="font-size:30px">${L.ic}</span><span><span class="s">Lv.${L.i + 1}</span><br><b style="font-size:16px">${L.n}</b></span></span>
+    <span style="text-align:right"><span class="s">경험치</span><br><b>${L.xp.toLocaleString("ko-KR")} XP</b></span></div>
+   <span class="bar" style="height:9px;margin:8px 0 2px"><i style="width:${L.pct}%"></i></span><div class="s" style="text-align:right">${L.nx == null ? "최고 레벨!" : `다음 레벨까지 ${L.nx - L.xp} XP`}</div>
+   <div class="tint" style="margin-top:10px"><div class="row"><b>🎯 오늘의 미션</b><span class="s">+15 XP</span></div><div style="margin:4px 0 8px">${q}</div>
+    <button class="btn ${qd ? "line" : ""}" data-quest="${td}" style="min-height:40px">${qd ? "완료했어요 ✓ (취소)" : "했어요!"}</button></div>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+    <button class="tint" data-ns="${td}" style="text-align:center"><div style="font-size:22px">${ns ? "🐷" : "🫙"}</div><b style="font-size:14px">${ns ? "오늘 무지출 ✓" : "오늘 무지출 도장"}</b><div class="s">${st ? `🔥 ${st}일 연속` : "+20 XP"}</div></button>
+    <button class="tint" data-badges="1" style="text-align:center"><div style="font-size:22px">🏅</div><b style="font-size:14px">배지 ${got}/${B.length}</b><div class="s">모아 보기</div></button></div></div>`;
+}
+function openBadges(){ sheetCtx = openBadges; curRec = null; const B = badges();
+  openSheet("배지 모음", `<div class="s" style="margin:6px 2px 10px">하나씩 모아 보세요. 회색은 아직 못 받은 배지예요.</div><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px">${B.map(([ic, n, d, ok]) => `<div class="tint" style="text-align:center;padding:12px 6px;${ok ? "" : "opacity:.4;filter:grayscale(1)"}"><div style="font-size:30px">${ic}</div><b style="font-size:13px">${n}</b><div class="s" style="font-size:11px">${d}</div></div>`).join("")}</div>
+   <div class="card" style="margin-top:14px"><b>경험치 얻는 법</b><div class="s" style="margin-top:4px;line-height:1.9">쓴 돈 적은 날 +10 · 무지출 도장 +20 · 오늘의 미션 +15<br>절약 팁 체크 +5 · 26주 챌린지 한 주 +10<br>저축 목표 달성한 달 +100 · 돈길 목표 달성 +150</div></div>`); }
 // ---------- 돈길: 목표 이정표 ----------
 const MS = [500, 1000, 2000, 3000, 5000, 7000, 10000, 15000, 20000, 30000, 50000, 100000]; // 만원
 const msName = v => v >= 10000 ? (v / 10000) + "억" : (v >= 1000 ? (v / 1000) + "천만" : v + "만");
@@ -464,7 +505,7 @@ function home(){
    <div class="s">원금 ${wonW(Y[10].p)} + <span class="${g10 >= 0 ? "gain" : "loss"}">불어난 돈 ${wonW(g10)}</span></div>
    ${(() => { const C = scen(); return C.n ? `<div class="s" style="margin-top:4px">기록대로 가면 <b>${wonW(C.act[10])}</b> · <span class="${C.act[10] - C.plan[10] >= 0 ? "gain" : "loss"}">계획보다 ${sgW(C.act[10] - C.plan[10])}</span></div>` : ""; })()}</div>
    <button class="ghost" id="goSet" aria-label="내 정보 설정" style="border:0;background:none">${ICON}</button></div>
-  ${roadCard()}
+  ${roadCard()}${gameCard()}
   ${ownCard()}${debtCard()}
   <div class="card"><div class="row"><b>10년 자산 그래프</b><span class="k">5년 뒤 <b style="color:var(--ink)">${wonW(Y[5].t)}</b></span></div><div id="chart" style="margin-top:6px"></div>
    <div class="s" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px"><span><i class="lg" style="background:var(--c2)"></i>넣은 돈(원금)</span><span><i class="lg" style="background:var(--mark)"></i>불어난 돈</span><span><i class="lg" style="background:var(--up);border-radius:50%"></i>실제 기록</span>${R.debt0 ? `<span style="color:var(--dn)">┅ 대출</span>` : ""}</div></div>
@@ -479,7 +520,7 @@ function home(){
     <div class="s">${pk ? `지난달보다 <span class="${dBal >= 0 ? "gain" : "loss"}">${sgW(dBal)}</span>` : lk ? "" : "누르면 이번 달 기록하기"}</div></button>
   </div>
   ${R.left0 < 0 ? `<div class="tint" style="margin-top:12px">정한 저축이 쓸 수 있는 돈보다 <b class="loss">${wonW(-R.left0)}</b> 많아요. 계획 탭에서 줄여 주세요.</div>` : ""}`;
-  chart($("chart")); $("goSet").onclick = openSettings; $("roadC").onclick = openRoad; setTimeout(checkMs, 400);
+  chart($("chart")); $("goSet").onclick = openSettings; $("roadC").onclick = openRoad; setTimeout(() => { checkMs(); checkLv(); }, 400);
   $("boxEm").onclick = () => { S.ownOpen = true; save(); home(); $("pages").scrollTop = 0; toast("입출금·비상금 칸에 지금 금액을 넣어 주세요"); };
   $("boxNet").onclick = () => openRec(NOW);
 }
@@ -538,14 +579,15 @@ function openCal(k, day){
   const shift = n => ymOf(new Date(yy, mm - 1 + n, 1));
   let g = "일월화수목금토".split("").map(w => `<div class="wd">${w}</div>`).join("") + "<div></div>".repeat(first);
   for (let i = 1; i <= days; i++){ const dd = `${k}-${String(i).padStart(2, "0")}`, v = byD[dd] || 0;
-    g += `<button data-cday="${dd}" class="${v ? (v >= mx * .6 ? "big" : "has") : ""} ${dd === calDay ? "sel" : ""} ${dd === td ? "td" : ""}" ${dd > td ? "disabled" : ""}><b>${i}</b>${v ? `<small>${v >= 10000 ? (Math.round(v / 1000) / 10) + "만" : comma(String(v))}</small>` : ""}</button>`; }
+    g += `<button data-cday="${dd}" class="${v ? (v >= mx * .6 ? "big" : "has") : ""} ${dd === calDay ? "sel" : ""} ${dd === td ? "td" : ""}" ${dd > td ? "disabled" : ""}><b>${i}</b>${v ? `<small>${v >= 10000 ? (Math.round(v / 1000) / 10) + "만" : comma(String(v))}</small>` : (S.nospend || {})[dd] ? `<small style="font-size:15px">🐷</small>` : ""}</button>`; }
   const dt = new Date(calDay + "T00:00:00"), dl = L.filter(x => x.d === calDay), dsum = dl.reduce((a, x) => a + (+x.v || 0), 0), ed = calEd != null ? L.find(x => x.i === calEd) : null;
   const pay = calPay || (ed && ed.p) || S.lastPay || "chk", defC = ed && ed.c != null ? +ed.c : S.lastDC == null ? MON.findIndex(m => m[0] === "식비") : +S.lastDC;
   openSheet(`${yy}년 ${mm}월 달력`, `<div class="row" style="margin:6px 0 0"><button class="ghost" data-cal="${shift(-1)}" style="padding:0 12px">‹ 지난달</button>${k < NOW ? `<button class="ghost" data-cal="${shift(1)}" style="padding:0 12px">다음 달 ›</button>` : ""}</div>
    <div class="cal">${g}</div>
+   <div class="s" style="margin:-2px 2px 8px">🐷 무지출 ${Object.keys(S.nospend || {}).filter(x => x.startsWith(k) && S.nospend[x]).length}일 · 🔥 지금 ${nsStreak()}일 연속 · 최고 ${bestNs()}일</div>
    <div class="tint row"><span>이달 그때그때 쓴 돈<br><span class="s">하루 평균 ${comma(String(Math.round(tot / Math.max(1, nDays))))}원</span></span><b style="font-size:20px">${comma(String(tot))}원</b></div>
    <div class="row" style="margin-top:16px;padding:8px 12px;background:var(--blush);border-radius:12px"><b>${mm}월 ${dt.getDate()}일 (${"일월화수목금토"[dt.getDay()]})</b><b>${comma(String(dsum))}원</b></div>
-   ${dl.length ? dl.map(x => `<div class="row it noal" style="${calEd === x.i ? "outline:2px solid var(--mark);border-radius:10px;padding-inline:8px" : ""}"><button data-ced="${x.i}" style="flex:1;border:0;background:none;text-align:left;font:inherit;color:inherit;padding:0;cursor:pointer"><span class="dtag">${x.c == null || !MON[x.c] ? "미분류" : MON[x.c][0]}</span>${x.p ? `<span class="dtag" style="${x.p === "crd" ? "background:var(--dn);color:#fff" : ""}">${payN(x.p)}</span>` : ""}${esc(x.m || "")}<br><span class="s">${calEd === x.i ? "고치는 중 · 아래 칸에서 바꿔요" : "눌러서 고치기"}</span></button><span style="display:flex;align-items:center;gap:6px"><b>${comma(String(x.v))}원</b><button class="ghost" data-cdx="${x.i}" aria-label="지우기" style="min-height:34px;padding:0 9px">✕</button></span></div>`).join("") : `<div class="s" style="padding:10px 4px">이날 적은 게 없어요. 아래에서 적어요.</div>`}
+   ${dl.length ? dl.map(x => `<div class="row it noal" style="${calEd === x.i ? "outline:2px solid var(--mark);border-radius:10px;padding-inline:8px" : ""}"><button data-ced="${x.i}" style="flex:1;border:0;background:none;text-align:left;font:inherit;color:inherit;padding:0;cursor:pointer"><span class="dtag">${x.c == null || !MON[x.c] ? "미분류" : MON[x.c][0]}</span>${x.p ? `<span class="dtag" style="${x.p === "crd" ? "background:var(--dn);color:#fff" : ""}">${payN(x.p)}</span>` : ""}${esc(x.m || "")}<br><span class="s">${calEd === x.i ? "고치는 중 · 아래 칸에서 바꿔요" : "눌러서 고치기"}</span></button><span style="display:flex;align-items:center;gap:6px"><b>${comma(String(x.v))}원</b><button class="ghost" data-cdx="${x.i}" aria-label="지우기" style="min-height:34px;padding:0 9px">✕</button></span></div>`).join("") : `<div class="row" style="padding:10px 4px"><span class="s">${(S.nospend || {})[calDay] ? "🐷 무지출 도장을 찍은 날이에요!" : "이날 적은 게 없어요."}</span><button class="ghost" data-ns="${calDay}" style="color:var(--acc);border-color:var(--acc)">${(S.nospend || {})[calDay] ? "도장 빼기" : "🐷 무지출 도장"}</button></div>`}
    <div class="card" style="margin:10px 0 0;padding:12px"><b style="color:var(--acc)">${ed ? "✏️ 고치기" : "＋ 이날 쓴 돈 적기"}</b>
     <div class="row" style="gap:6px;margin-top:8px"><select class="txt" id="calC" style="flex:1" aria-label="항목">${MON.map(([n], a) => isFix(a) || gone(MON, a) ? "" : `<option value="${a}" ${a === defC ? "selected" : ""}>${n}</option>`).join("")}</select></div>
     <input class="txt" id="calM" placeholder="어디서·무엇 (예: 스타벅스 커피)" style="width:100%;margin-top:6px" value="${ed ? esc(ed.m || "") : ""}" aria-label="메모">
@@ -555,7 +597,7 @@ function openCal(k, day){
    <button class="btn line" data-rk="${k}" style="margin-top:14px">${mm}월 기록 전체 보기 (월급·고정비·잔고)</button>`);
   $("calAdd").onclick = () => { const v = +$("calV").value.replace(/,/g, ""); if (!(v > 0)){ toast("금액을 넣어 주세요"); return; }
     const rr = S.rec[k] = S.rec[k] || { pay:"", sp:{}, bal:{} }; rr.daily = rr.daily || []; const item = { d:calDay, v, c:+$("calC").value, m:$("calM").value.trim(), p:calPay || (ed && ed.p) || S.lastPay || "chk" };
-    S.lastDC = item.c; S.lastPay = item.p; calPay = null;
+    S.lastDC = item.c; S.lastPay = item.p; calPay = null; if (S.nospend && S.nospend[item.d]) S.nospend[item.d] = false;
     if (ed){ rr.daily[calEd] = item; calEd = null; toast("고쳤어요"); } else { rr.daily.push(item); toast(`${comma(String(v))}원 적었어요`); }
     save(); R = calc(); all(); openCal(k); };
 }
@@ -673,8 +715,16 @@ let saveTab = "tip";
 function saveP(){
   const tipOn = S.tipOn || {}, tipSum = TIPS.reduce((t, [, l], a) => t + l.reduce((u, x, b) => u + (tipOn[a + "-" + b] ? x[1] : 0), 0), 0), cnt = Object.values(tipOn).filter(Boolean).length;
   let h = `<div class="hd"><div><h1>절약하기</h1><p>실제로 해 볼 수 있는 것부터 하나씩</p></div></div>
-  <div class="seg"><button data-svt="tip" class="${saveTab === "tip" ? "on" : ""}">생활 절약 팁</button><button data-svt="pts" class="${saveTab === "pts" ? "on" : ""}">포인트·상품권</button></div>`;
-  if (saveTab === "tip"){
+  <div class="seg"><button data-svt="tip" class="${saveTab === "tip" ? "on" : ""}">생활 절약 팁</button><button data-svt="pts" class="${saveTab === "pts" ? "on" : ""}">포인트·상품권</button><button data-svt="c26" class="${saveTab === "c26" ? "on" : ""}">26주 챌린지</button></div>`;
+  if (saveTab === "c26"){
+    const c = S.c26 || { st:1000, w:[] }, done = c.w.filter(Boolean).length, saved = c.w.reduce((t, v, i) => t + (v ? c.st * (i + 1) : 0), 0), total = c.st * 351;
+    h += `<div class="tint" style="margin-bottom:12px"><div class="row"><b>26주 계단 저축</b><b class="gain" style="font-size:20px">${comma(String(saved))}원</b></div>
+      <div class="s" style="margin-top:4px">1주차엔 ${comma(String(c.st))}원, 2주차엔 ${comma(String(c.st * 2))}원… 매주 조금씩 늘려 넣어요. 다 하면 <b>${comma(String(total))}원</b>!</div>
+      <span class="bar" style="height:9px;margin:8px 0 2px"><i style="width:${done / 26 * 100}%"></i></span><div class="s" style="text-align:right">${done}/26주</div></div>
+     <div class="k">한 주에 늘리는 금액</div><div style="display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px">${STEP26.map(v => `<button class="ghost" data-st26="${v}" style="${c.st === v ? "color:var(--acc);border-color:var(--acc);font-weight:700" : ""}">${comma(String(v))}원</button>`).join("")}</div>
+     <div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">${Array.from({ length:26 }, (_, i) => `<button data-w26="${i}" class="tint" style="text-align:center;padding:8px 2px;${c.w[i] ? "background:var(--main);color:var(--on)" : ""}"><div class="s" style="${c.w[i] ? "color:var(--on)" : ""}">${i + 1}주</div><b style="font-size:13px">${c.w[i] ? "✓ " : ""}${comma(String(c.st * (i + 1)))}</b></button>`).join("")}</div>
+     <div class="s" style="margin:10px 2px">실제로 저축 통장에 넣고 눌러 주세요. 한 주 +10 XP예요.</div><button class="ghost" data-r26="1">처음부터 다시 시작</button>`;
+  } else if (saveTab === "tip"){
     h += `<div class="tint row" style="margin-bottom:12px"><span>해 보기로 한 것 ${cnt}개<br><span class="s">1년이면 약 ${wonW(tipSum * 12)}</span></span><b class="gain" style="font-size:20px;white-space:nowrap">약 ${wonW(tipSum)}/달</b></div>
      <div class="s" style="margin:-4px 2px 10px">해 볼 것에 체크해 두세요. 금액은 대략이에요. 실제로 줄어든 돈은 기록 탭에서 보여요.</div>`
      + TIPS.map(([n, l], a) => `<div style="font-weight:700;color:var(--acc);margin:14px 2px 6px">${n}</div>` + l.map(([t, v, d], b) => `<label class="chk"><input type="checkbox" data-tip="${a}-${b}" ${tipOn[a + "-" + b] ? "checked" : ""}><span style="flex:1"><b style="font-size:15px">${t}</b><br><span class="s">${d}</span></span><span class="s" style="white-space:nowrap">${v ? "약 " + wonW(v) : ""}</span></label>`).join("")).join("");
@@ -787,6 +837,12 @@ document.addEventListener("click", e => {
   if (d.catfix != null){ const c = MON[+d.a][2]; if (c){ c.fix = d.catfix === "1"; recalc(); openSec(+d.a); } return; }
   if (d.catdel){ const tab = d.catdel, a = +d.a, c = (tab === "m" ? MON : IRR)[a][2]; if (!c) return; if (t.dataset.armed !== "1"){ t.dataset.armed = "1"; t.textContent = "정말 지울까요? 한 번 더 누르면 지워져요"; return; }
     c.del = true; (tab === "m" ? S.addM : S.addI)[a] = []; closeSheet(); recalc(); toast("묶음을 지웠어요"); return; }
+  if (d.quest){ S.quest = S.quest || {}; S.quest[d.quest] = !S.quest[d.quest]; save(); all(); if (S.quest[d.quest]) toast("미션 완료! +15 XP"); setTimeout(checkLv, 300); return; }
+  if (d.ns){ S.nospend = S.nospend || {}; const on = !S.nospend[d.ns]; if (on && allDaily().some(x => x.d === d.ns)){ toast("이날은 쓴 돈이 있어서 무지출 도장을 못 찍어요"); return; } S.nospend[d.ns] = on; save(); all(); if (curRec === null && $("sheetT").textContent.endsWith("달력") && $("sheet").classList.contains("on")) openCal(d.ns.slice(0, 7)); if (on) toast(`🐷 무지출 도장! +20 XP${nsStreak() > 1 ? ` · 🔥 ${nsStreak()}일 연속` : ""}`); setTimeout(checkLv, 300); return; }
+  if (d.badges){ openBadges(); return; }
+  if (d.w26 != null){ const c = S.c26 = S.c26 || { st:1000, w:[] }; c.w[+d.w26] = !c.w[+d.w26]; save(); saveP(); all(); if (c.w[+d.w26]) toast(`${+d.w26 + 1}주차 ${comma(String(c.st * (+d.w26 + 1)))}원 저축! +10 XP`); setTimeout(checkLv, 300); return; }
+  if (d.st26){ const c = S.c26 = S.c26 || { st:1000, w:[] }; if (c.w.some(Boolean) && +d.st26 !== c.st){ toast("진행 중에는 금액을 바꿀 수 없어요. 다시 시작을 눌러 주세요"); return; } c.st = +d.st26; save(); saveP(); return; }
+  if (d.r26){ if (t.dataset.armed !== "1"){ t.dataset.armed = "1"; t.textContent = "한 번 더"; return; } S.c26 = { st:(S.c26 || {}).st || 1000, w:[] }; save(); saveP(); all(); return; }
   if (d.cmp){ openCmp(d.cmp); $("sheetB").scrollTop = 0; return; }
   if (d.cal){ calEd = null; calPay = null; if (curRec || !$("sheet").classList.contains("on")) calDay = null; openCal(d.cal); $("sheetB").scrollTop = 0; return; }
   if (d.cday){ calDay = d.cday; calEd = null; openCal(d.cday.slice(0, 7)); return; }
