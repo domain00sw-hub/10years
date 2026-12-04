@@ -833,6 +833,22 @@ function svInfo(){
 const BX = "background:var(--paper);border-radius:14px;padding:8px 14px";
 const hrow = (l, v, cl) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0"><span style="color:var(--mute)">${l}</span><b class="${cl || ""}" style="font-variant-numeric:tabular-nums;white-space:nowrap">${v}</b></div>`;
 function fitBig(el, max){ if (!el) return; const f = () => { el.style.fontSize = max + "px"; const w = el.parentElement.clientWidth; if (w && el.scrollWidth > w) el.style.fontSize = Math.max(22, Math.floor(max * w / el.scrollWidth) - 1) + "px"; }; f(); requestAnimationFrame(f); }
+// 가로 기간 · 세로 누적 금액: 계획대로 쌓였을 돈(점선) vs 실제로 쌓인 돈
+function cumChart(el, ks, sv){
+  // 가로 = 1년~10년, 세로 = 쌓인 돈. 점선: 계획 / 실선: 지금까지 실제 / 가는 점선: 이대로 가면(절약 예상)
+  const W = Math.max(280, el.clientWidth || 320), H = 200, Lm = 46, Rm = 12, T = 14, Bm = 24, pw = W - Lm - Rm, ph = H - T - Bm, Y = R.Y;
+  const st = S.start || ks[0]; let aa = 0; const A = [[0, 0]]; ks.forEach(k => { aa += recSaved(S.rec[k]); A.push([Math.max(0, monthsBetween(st, k) + 1) / 12, aa]); });
+  const nowX = A[A.length - 1][0], nowY = A[A.length - 1][1], E = Y.map((y, i) => [i, y.t + sv]).filter(([x]) => x > nowX);
+  const all = [...Y.map(y => y.t), ...A.map(a => a[1]), ...E.map(e => e[1])], mx = Math.max(1, ...all), mn = Math.min(0, ...all);
+  const step = [100,200,500,1000,2000,5000,10000,20000,50000].find(x => (mx - mn) / x <= 4) || 100000, top = Math.ceil(mx / step) * step, bot = Math.floor(mn / step) * step;
+  const X = x => Lm + x / 10 * pw, Yv = v => T + (top - v) / (top - bot) * ph, lab = k => k === 0 ? "0" : Math.abs(k) >= 10000 ? k / 10000 + "억" : k >= 1000 ? k / 1000 + "천만" : k + "만";
+  let o = ""; for (let k = bot; k <= top; k += step) o += `<line x1="${Lm}" x2="${W - Rm}" y1="${Yv(k)}" y2="${Yv(k)}" stroke="var(--line)"/><text x="${Lm - 6}" y="${Yv(k) + 4}" text-anchor="end">${lab(k)}</text>`;
+  o += `<polyline points="${Y.map((y, i) => `${X(i)},${Yv(y.t)}`).join(" ")}" fill="none" stroke="var(--mute)" stroke-width="2" stroke-dasharray="5 4"/>`;
+  if (E.length) o += `<polyline points="${[[nowX, nowY], ...E].map(([x, v]) => `${X(x)},${Yv(v)}`).join(" ")}" fill="none" stroke="${sv >= 0 ? "var(--up)" : "var(--dn)"}" stroke-width="2" stroke-dasharray="2 4" stroke-linecap="round"/><circle cx="${X(10)}" cy="${Yv(Y[10].t + sv)}" r="4" fill="${sv >= 0 ? "var(--up)" : "var(--dn)"}"/>`;
+  o += `<polyline points="${A.map(([x, v]) => `${X(x)},${Yv(v)}`).join(" ")}" fill="none" stroke="var(--acc)" stroke-width="3"/><circle cx="${X(nowX)}" cy="${Yv(nowY)}" r="4.5" fill="var(--acc)"/>`;
+  for (let i = 0; i <= 10; i++) o += `<text x="${X(i)}" y="${H - 6}" text-anchor="${i === 0 ? "start" : i === 10 ? "end" : "middle"}" ${i % 2 && i !== 1 ? 'style="display:none"' : ""}>${i ? i + "년" : "지금"}</text>`;
+  el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" width="100%" height="${H}" role="img" aria-label="해마다 쌓이는 돈">${o}</svg>`;
+}
 function pvsChart(el, ks){
   const W = Math.max(280, el.clientWidth || 320), H = 190, Lm = 52, Rm = 10, T = 14, Bm = 24, pw = W - Lm - Rm, ph = H - T - Bm;
   const n = ks.length, goal = R.goal, A = ks.map(k => recSaved(S.rec[k])), P = A.map(() => goal), d = Math.max(1, ...A.map(v => Math.abs(v - goal))) * 1.25;
@@ -854,7 +870,8 @@ function fut(){
   const C2 = { ...C, n:V.n, act:C.plan.map((v, i) => v + (i ? sv : 0)) };
   const dot = c => `<i class="lg" style="background:${c}"></i>`;
   const ks = recKeys().filter(k => recSpent(S.rec[k]) > 0 && k <= NOW);
-  const cmpCard = `<div class="card"><div class="row"><b style="font-size:17px">📋 10년 계획 그래프</b><span class="k">${futY}년 뒤 ${wonW(C.plan[futY])}</span></div><div id="scenC" style="margin-top:8px"></div></div>
+  const cmpCard = `<div class="card"><div class="row"><b style="font-size:17px">10년 자산 그래프</b><span class="k">${futY}년 뒤</span></div><div id="scenC" style="margin-top:8px"></div>
+   <div class="s" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:2px"><span>┅ 계획</span>${V.n ? `<span><i class="lg" style="background:var(--acc)"></i>절약 예상</span>` : ""}${C.tip ? `<span><i class="lg" style="background:var(--up)"></i>절약 팁까지</span>` : ""}</div></div>
   <div class="card"><div class="row"><b style="font-size:17px">계획 vs 절약</b><span class="k">달마다 모은 돈</span></div>
    ${V.n ? `<div id="pvsC" style="margin-top:8px"></div>
    <div class="s" style="display:flex;flex-wrap:wrap;gap:4px 14px;margin:2px 0 8px"><span>┅ 계획한 저축</span><span><i class="lg" style="background:var(--acc)"></i>그달 실제로 모은 돈</span><span style="color:var(--up)">● 절약</span><span style="color:var(--dn)">● 더 씀</span></div>
@@ -868,7 +885,7 @@ function fut(){
   ${cmpCard}
   <table><thead><tr><th>지난 해</th><th>나이</th><th>소득·저축 원금</th><th>투자·이자 소득</th><th>모인 돈</th></tr><tr><th></th><th></th><th colspan="3" style="font-weight:400;text-align:right">단위: 원</th></tr></thead><tbody>${Y.slice(1).map((v, i) => { const gn = v.t - v.p; return `<tr class="${i + 1 === futY ? "hl" : ""}"><td>${i + 1}년</td><td>${+S.age + i + 1}</td><td>${wv(v.p).toLocaleString("ko-KR")}</td><td class="${gn >= 0 ? "gain" : "loss"}">${gn >= 0 ? "+" : ""}${wv(gn).toLocaleString("ko-KR")}</td><td>${wv(v.t).toLocaleString("ko-KR")}</td></tr>`; }).join("")}</tbody></table>
   <p class="s" style="margin-top:12px">넣은 수익률이 10년 동안 그대로라고 가정한 예상치예요. ETF·주식과 연금 펀드는 원금 손실이 날 수 있고, 청년미래적금·세액공제 조건은 바뀔 수 있어요. 가입 전 최신 조건을 꼭 확인하세요.</p>`;
-  scenChart($("scenC"), { ...C, n:0 }); if (V.n) pvsChart($("pvsC"), ks); fitBig($("futAmt"), 34);
+  scenChart($("scenC"), C2); if (V.n) pvsChart($("pvsC"), ks); fitBig($("futAmt"), 34);
   $("futR").oninput = e => { futY = +e.target.value; fut(); };
 }
 // ---------- 시트 · 설정 · 처음 시작 ----------
