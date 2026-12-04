@@ -508,8 +508,8 @@ function home(){
   const planAt = Y[yi].t + (Y[yi + 1].t - Y[yi].t) * (mAt - yi * 12) / 12, gap = nowV - planAt;
   const tot = Math.max(inc, R.mon + R.irr + sv);
   const svK = recKeys().filter(k => recSpent(S.rec[k]) > 0 && k <= NOW), svOf = k => recSaved(S.rec[k]) - R.goal;
-  const svAll = svK.reduce((t, k) => t + svOf(k), 0), svYr = svK.filter(k => k.slice(0, 4) === NOW.slice(0, 4)).reduce((t, k) => t + svOf(k), 0), svMon = svK.includes(NOW) ? svOf(NOW) : 0;
-  const C0 = scen(), hr = (l, v, cl) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0"><span style="color:var(--mute)">${l}</span><b class="${cl || ""}" style="font-variant-numeric:tabular-nums;white-space:nowrap">${v}</b></div>`;
+  const svAll = svK.reduce((t, k) => t + svOf(k), 0), svYrs = [...new Set(svK.map(k => k.slice(0, 4)))].sort().reverse().map(y => [y, svK.filter(k => k.slice(0, 4) === y).reduce((t, k) => t + svOf(k), 0)]), svMon = svK.includes(NOW) ? svOf(NOW) : 0, svPk = (() => { const k = ymOf(new Date(+NOW.slice(0, 4), +NOW.slice(5) - 2, 1)); return svK.includes(k) ? k : null; })(), svPrev = svPk ? svOf(svPk) : 0;
+  const BX = "background:var(--paper);border-radius:14px;padding:8px 14px", C0 = scen(), hr = (l, v, cl) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0"><span style="color:var(--mute)">${l}</span><b class="${cl || ""}" style="font-variant-numeric:tabular-nums;white-space:nowrap">${v}</b></div>`;
   $("p-home").innerHTML = `<div style="margin:0 -18px;padding:20px 18px 18px;background:var(--top)">
    <div class="row" style="align-items:flex-start"><div>
     ${nickOf() ? `<div style="font-size:19px;font-weight:800;color:var(--acc)">${esc(nickOf())}<span style="font-weight:600;color:var(--ink)">님</span></div>` : ""}
@@ -518,10 +518,12 @@ function home(){
    <div style="text-align:center;margin-top:14px">
     <div style="font-size:16px;color:var(--mute)">🐷 10년 뒤 모일 돈${R.debt0 ? " (대출 뺀 순자산)" : ""}</div>
     <div class="big" id="bigAmt" style="font-size:40px;color:var(--acc);white-space:nowrap;margin-top:2px">${wonW(Y[10].t)}</div></div>
-   <div style="max-width:330px;margin:12px auto 0;font-size:15.5px">
-    ${hr("소득·저축 원금", wonW(Y[10].p))}${hr("투자·이자 소득", sgW(g10), g10 >= 0 ? "gain" : "loss")}
-    ${C0.n ? `<div style="border-top:1px dashed var(--line);margin:6px 0 3px"></div>${hr("계획 예상 금액", wonW(C0.plan[10]))}${hr("절약 예상 금액", wonW(C0.plan[10] + svAll), svAll >= 0 ? "gain" : "loss")}
-    <div style="font-size:14px;margin-top:2px">${hr("└ 이번 달 절약", sgW(svMon), svMon >= 0 ? "gain" : "loss")}${hr("└ 올해 절약", sgW(svYr), svYr >= 0 ? "gain" : "loss")}</div>` : ""}</div></div>
+   <div style="display:grid;gap:8px;margin-top:14px;font-size:15px">
+    <div style="${BX}">${hr("소득·저축 원금", wonW(Y[10].p))}${hr("투자·이자 소득", sgW(g10), g10 >= 0 ? "gain" : "loss")}</div>
+    ${C0.n ? `<div style="${BX}">${hr("계획 예상 금액", wonW(C0.plan[10]))}${hr("절약 예상 금액", wonW(C0.plan[10] + svAll), svAll >= 0 ? "gain" : "loss")}</div>
+    <div style="${BX}">${hr(`${+NOW.slice(5)}월 이번 달 ${svMon >= 0 ? "절약" : "더 씀"}`, sgW(svMon), svMon >= 0 ? "gain" : "loss")}
+     ${svPk ? hr(`${+svPk.slice(5)}월 지난달 ${svPrev >= 0 ? "절약" : "더 씀"}`, sgW(svPrev), svPrev >= 0 ? "gain" : "loss") + hr("지난달보다", sgW(svMon - svPrev), svMon - svPrev >= 0 ? "gain" : "loss") : ""}
+     <div style="border-top:1px dashed var(--line);margin:6px 0 4px"></div>${svYrs.map(([y, v]) => hr(`${y}년${y === NOW.slice(0, 4) ? " (올해)" : ""} ${v >= 0 ? "절약" : "더 씀"}`, sgW(v), v >= 0 ? "gain" : "loss")).join("")}</div>` : ""}</div></div>
   ${ownCard()}${debtCard()}
   <div class="card"><div class="row"><b>10년 자산 그래프</b><span class="k">5년 뒤 <b style="color:var(--ink)">${wonW(Y[5].t)}</b></span></div><div id="chart" style="margin-top:6px"></div>
    <div class="s" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px"><span><i class="lg" style="background:var(--c2)"></i>소득·저축 원금</span><span><i class="lg" style="background:var(--mark)"></i>투자·이자 소득</span><span><i class="lg" style="background:var(--up);border-radius:50%"></i>실제 기록</span>${R.debt0 ? `<span style="color:var(--dn)">┅ 대출</span>` : ""}</div></div>
