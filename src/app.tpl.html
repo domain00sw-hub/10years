@@ -380,7 +380,6 @@ function home(){
   ${ownCard()}${debtCard()}
   <div class="card"><div class="row"><b>10년 자산 그래프</b><span class="k">5년 뒤 <b style="color:var(--ink)">${wonW(Y[5].t)}</b></span></div><div id="chart" style="margin-top:6px"></div>
    <div class="s" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px"><span><i class="lg" style="background:var(--c2)"></i>넣은 돈(원금)</span><span><i class="lg" style="background:var(--mark)"></i>불어난 돈</span><span><i class="lg" style="background:var(--up);border-radius:50%"></i>실제 기록</span>${R.debt0 ? `<span style="color:var(--dn)">┅ 대출</span>` : ""}</div></div>
-  ${roadCard()}${gameCard()}
   <div class="row"><b>이번 달 ${S.job === "w" ? "월급" : "수입"} ${wonW(S.inc)}</b><span class="gain">저축률 ${Math.round(sv / inc * 100)}%</span></div>
   <div class="flow"><span style="width:${R.mon / tot * 100}%;background:var(--sp1)"></span><span style="width:${R.irr / tot * 100}%;background:var(--sp2)"></span><span style="width:${sv / tot * 100}%;background:var(--mark)"></span></div>
   <div class="s" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-bottom:14px"><span><i class="lg" style="background:var(--sp1)"></i>고정 ${wonW(MON.reduce((t, m, a) => t + (isFix(a) ? R.monS[a] : 0), 0))}</span><span><i class="lg" style="background:var(--sp1)"></i>생활 ${wonW(MON.reduce((t, m, a) => t + (isFix(a) ? 0 : R.monS[a]), 0))}</span><span><i class="lg" style="background:var(--sp2)"></i>비정기 ${wonW(R.irr)} (월평균)</span><span><i class="lg" style="background:var(--mark)"></i>저축 ${wonW(sv)}</span></div>
@@ -391,7 +390,8 @@ function home(){
     <div class="s ${!lk ? "" : gap >= 0 ? "gain" : "loss"}" style="margin-top:6px">${lk ? `계획보다 ${sgW(gap)}` : "기록하면 계획과 비교해요"}</div>
     <div class="s">${pk ? `지난달보다 <span class="${dBal >= 0 ? "gain" : "loss"}">${sgW(dBal)}</span>` : lk ? "" : "누르면 이번 달 기록하기"}</div></button>
   </div>
-  ${R.left0 < 0 ? `<div class="tint" style="margin-top:12px">정한 저축이 쓸 수 있는 돈보다 <b class="loss">${wonW(-R.left0)}</b> 많아요. 계획 탭에서 줄여 주세요.</div>` : ""}`;
+  ${R.left0 < 0 ? `<div class="tint" style="margin-top:12px">정한 저축이 쓸 수 있는 돈보다 <b class="loss">${wonW(-R.left0)}</b> 많아요. 계획 탭에서 줄여 주세요.</div>` : ""}
+  <div style="height:14px"></div>${roadCard()}${gameCard()}`;
   chart($("chart")); $("goSet").onclick = openSettings; $("roadC").onclick = openRoad; setTimeout(() => { checkMs(); checkLv(); }, 400);
   $("boxEm").onclick = () => { S.ownOpen = true; save(); home(); $("pages").scrollTop = 0; toast("입출금·비상금 칸에 지금 금액을 넣어 주세요"); };
   $("boxNet").onclick = () => openRec(NOW);
