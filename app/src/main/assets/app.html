@@ -294,11 +294,11 @@ const won = v => { const a = Math.abs(v), r = Math.round(a); const t = r >= 1000
 const m1 = v => (Math.round(v * 10) / 10).toLocaleString("ko-KR");
 const sg = v => (v > 0 ? "+" : "") + m1(v);
 // 123,456,789 → 1억 2천3백45만 6,789 (억·천만·백만은 한글, 나머지는 숫자)
-const korW = n => { n = Math.round(n); if (n < 10000) return n.toLocaleString("ko-KR");
-  const eok = Math.floor(n / 1e8), man = Math.floor(n % 1e8 / 1e4), rest = n % 1e4, out = [];
-  if (eok) out.push(eok.toLocaleString("ko-KR") + "억");
-  if (man){ const c = Math.floor(man / 1000), b = Math.floor(man % 1000 / 100), t = man % 100; out.push(c ? c + "천" + (b ? b + "백" : "") + (t ? t : "") + "만" : man + "만"); }
-  if (rest) out.push(rest.toLocaleString("ko-KR"));
+const korW = n => { n = Math.round(n); if (n < 1e6) return n.toLocaleString("ko-KR");
+  // 억·천(만)·백(만)까지는 한글, 백만 아래는 숫자 그대로: 152,930,314 → 1억 5천 2백 930,314
+  const eok = Math.floor(n / 1e8), c = Math.floor(n % 1e8 / 1e7), b = Math.floor(n % 1e7 / 1e6), rest = n % 1e6, out = [];
+  if (eok) out.push(eok.toLocaleString("ko-KR") + "억"); if (c) out.push(c + "천"); if (b) out.push(b + "백");
+  if (rest) out.push(rest.toLocaleString("ko-KR")); else if (c || b) out[out.length - 1] += "만";
   return out.join(" "); };
 const wv = v => Math.round((+v || 0) * 10000), wonW = v => (v < 0 ? "-" : "") + korW(wv(Math.abs(v))) + "원", sgW = v => (v > 0 ? "+" : "") + wonW(v), inW = v => +v ? wv(v) : "";
 const toast = t => { const e = $("toast"); e.textContent = t; e.classList.add("on"); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove("on"), 1600); };
@@ -507,6 +507,8 @@ function home(){
   const nowV = lk ? bal : R.own0 - R.debt0, mAt = lk ? Math.max(0, Math.min(120, monthsBetween(S.start || NOW, lk))) : 0, yi = Math.min(9, Math.floor(mAt / 12));
   const planAt = Y[yi].t + (Y[yi + 1].t - Y[yi].t) * (mAt - yi * 12) / 12, gap = nowV - planAt;
   const tot = Math.max(inc, R.mon + R.irr + sv);
+  const svK = recKeys().filter(k => recSpent(S.rec[k]) > 0 && k <= NOW), svOf = k => recSaved(S.rec[k]) - R.goal;
+  const svAll = svK.reduce((t, k) => t + svOf(k), 0), svYr = svK.filter(k => k.slice(0, 4) === NOW.slice(0, 4)).reduce((t, k) => t + svOf(k), 0), svMon = svK.includes(NOW) ? svOf(NOW) : 0;
   const C0 = scen(), hr = (l, v, cl) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0"><span style="color:var(--mute)">${l}</span><b class="${cl || ""}" style="font-variant-numeric:tabular-nums;white-space:nowrap">${v}</b></div>`;
   $("p-home").innerHTML = `<div style="margin:0 -18px;padding:20px 18px 18px;background:var(--top)">
    <div class="row" style="align-items:flex-start"><div>
@@ -514,14 +516,15 @@ function home(){
     <div style="font-size:17px;color:var(--mute);font-weight:600">${S.age}세 · ${S.job === "w" ? "직장인" : "아르바이트"} · ${S.home === "s" ? "자취" : "본가"}</div></div>
     <button class="ghost" id="goSet" aria-label="내 정보 설정" style="border:0;background:none">${ICON}</button></div>
    <div style="text-align:center;margin-top:14px">
-    <div style="font-size:16px;color:var(--mute)">10년 뒤 모일 돈${R.debt0 ? " (대출 뺀 순자산)" : ""}</div>
+    <div style="font-size:16px;color:var(--mute)">🐷 10년 뒤 모일 돈${R.debt0 ? " (대출 뺀 순자산)" : ""}</div>
     <div class="big" id="bigAmt" style="font-size:40px;color:var(--acc);white-space:nowrap;margin-top:2px">${wonW(Y[10].t)}</div></div>
    <div style="max-width:330px;margin:12px auto 0;font-size:15.5px">
-    ${hr("넣은 돈 (원금)", wonW(Y[10].p))}${hr("불어난 돈", sgW(g10), g10 >= 0 ? "gain" : "loss")}
-    ${C0.n ? `<div style="border-top:1px dashed var(--line);margin:6px 0 3px"></div>${hr("기록대로 가면", wonW(C0.act[10]))}${hr("계획보다", sgW(C0.act[10] - C0.plan[10]), C0.act[10] - C0.plan[10] >= 0 ? "gain" : "loss")}` : ""}</div></div>
+    ${hr("소득·저축 원금", wonW(Y[10].p))}${hr("투자·이자 소득", sgW(g10), g10 >= 0 ? "gain" : "loss")}
+    ${C0.n ? `<div style="border-top:1px dashed var(--line);margin:6px 0 3px"></div>${hr("계획 예상 금액", wonW(C0.plan[10]))}${hr("절약 예상 금액", wonW(C0.plan[10] + svAll), svAll >= 0 ? "gain" : "loss")}
+    <div style="font-size:14px;margin-top:2px">${hr("└ 이번 달 절약", sgW(svMon), svMon >= 0 ? "gain" : "loss")}${hr("└ 올해 절약", sgW(svYr), svYr >= 0 ? "gain" : "loss")}</div>` : ""}</div></div>
   ${ownCard()}${debtCard()}
   <div class="card"><div class="row"><b>10년 자산 그래프</b><span class="k">5년 뒤 <b style="color:var(--ink)">${wonW(Y[5].t)}</b></span></div><div id="chart" style="margin-top:6px"></div>
-   <div class="s" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px"><span><i class="lg" style="background:var(--c2)"></i>넣은 돈(원금)</span><span><i class="lg" style="background:var(--mark)"></i>불어난 돈</span><span><i class="lg" style="background:var(--up);border-radius:50%"></i>실제 기록</span>${R.debt0 ? `<span style="color:var(--dn)">┅ 대출</span>` : ""}</div></div>
+   <div class="s" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px"><span><i class="lg" style="background:var(--c2)"></i>소득·저축 원금</span><span><i class="lg" style="background:var(--mark)"></i>투자·이자 소득</span><span><i class="lg" style="background:var(--up);border-radius:50%"></i>실제 기록</span>${R.debt0 ? `<span style="color:var(--dn)">┅ 대출</span>` : ""}</div></div>
   <div class="row"><b>이번 달 ${S.job === "w" ? "월급" : "수입"} ${wonW(S.inc)}</b><span class="gain">저축률 ${Math.round(sv / inc * 100)}%</span></div>
   <div class="flow"><span style="width:${R.mon / tot * 100}%;background:var(--sp1)"></span><span style="width:${R.irr / tot * 100}%;background:var(--sp2)"></span><span style="width:${sv / tot * 100}%;background:var(--mark)"></span></div>
   <div class="s" style="display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin-bottom:14px"><span><i class="lg" style="background:var(--sp1)"></i>고정 ${wonW(MON.reduce((t, m, a) => t + (isFix(a) ? R.monS[a] : 0), 0))}</span><span><i class="lg" style="background:var(--sp1)"></i>생활 ${wonW(MON.reduce((t, m, a) => t + (isFix(a) ? 0 : R.monS[a]), 0))}</span><span><i class="lg" style="background:var(--sp2)"></i>비정기 ${wonW(R.irr)} (월평균)</span><span><i class="lg" style="background:var(--mark)"></i>저축 ${wonW(sv)}</span></div>
@@ -832,9 +835,9 @@ function fut(){
   $("p-fut").innerHTML = `<div class="hd"><div><h1>미래자산</h1><p>지금 계획대로라면</p></div></div>
   <div class="card"><div class="row"><span>${futY}년 뒤 · ${+S.age + futY}세</span><span class="big" style="font-size:30px;color:var(--acc)">${wonW(y.t)}</span></div>
    <input type="range" min="1" max="10" value="${futY}" id="futR" aria-label="몇 년 뒤" style="width:100%;accent-color:var(--mark);margin:10px 0 2px">
-   <div class="row s"><span>원금 ${wonW(y.p)}</span><span class="${g >= 0 ? "gain" : "loss"}">불어난 돈 ${wonW(g)}</span></div></div>
+   <div class="row s"><span>소득·저축 원금 ${wonW(y.p)}</span><span class="${g >= 0 ? "gain" : "loss"}">투자·이자 소득 ${wonW(g)}</span></div></div>
   ${cmpCard}
-  <table><thead><tr><th>지난 해</th><th>나이</th><th>원금</th><th>불어난 돈</th><th>모인 돈</th></tr><tr><th></th><th></th><th colspan="3" style="font-weight:400;text-align:right">단위: 원</th></tr></thead><tbody>${Y.slice(1).map((v, i) => { const gn = v.t - v.p; return `<tr class="${i + 1 === futY ? "hl" : ""}"><td>${i + 1}년</td><td>${+S.age + i + 1}</td><td>${wv(v.p).toLocaleString("ko-KR")}</td><td class="${gn >= 0 ? "gain" : "loss"}">${gn >= 0 ? "+" : ""}${wv(gn).toLocaleString("ko-KR")}</td><td>${wv(v.t).toLocaleString("ko-KR")}</td></tr>`; }).join("")}</tbody></table>
+  <table><thead><tr><th>지난 해</th><th>나이</th><th>소득·저축 원금</th><th>투자·이자 소득</th><th>모인 돈</th></tr><tr><th></th><th></th><th colspan="3" style="font-weight:400;text-align:right">단위: 원</th></tr></thead><tbody>${Y.slice(1).map((v, i) => { const gn = v.t - v.p; return `<tr class="${i + 1 === futY ? "hl" : ""}"><td>${i + 1}년</td><td>${+S.age + i + 1}</td><td>${wv(v.p).toLocaleString("ko-KR")}</td><td class="${gn >= 0 ? "gain" : "loss"}">${gn >= 0 ? "+" : ""}${wv(gn).toLocaleString("ko-KR")}</td><td>${wv(v.t).toLocaleString("ko-KR")}</td></tr>`; }).join("")}</tbody></table>
   <p class="s" style="margin-top:12px">넣은 수익률이 10년 동안 그대로라고 가정한 예상치예요. ETF·주식과 연금 펀드는 원금 손실이 날 수 있고, 청년미래적금·세액공제 조건은 바뀔 수 있어요. 가입 전 최신 조건을 꼭 확인하세요.</p>`;
   scenChart($("scenC"), C);
   $("futR").oninput = e => { futY = +e.target.value; fut(); };
