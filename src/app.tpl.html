@@ -370,13 +370,18 @@ function home(){
   const nowV = lk ? bal : R.own0 - R.debt0, mAt = lk ? Math.max(0, Math.min(120, monthsBetween(S.start || NOW, lk))) : 0, yi = Math.min(9, Math.floor(mAt / 12));
   const planAt = Y[yi].t + (Y[yi + 1].t - Y[yi].t) * (mAt - yi * 12) / 12, gap = nowV - planAt;
   const tot = Math.max(inc, R.mon + R.irr + sv);
-  $("p-home").innerHTML = `<div class="hd" style="margin:0 -18px;padding:22px 18px 16px;background:var(--top)"><div style="flex:1">
-   ${nickOf() ? `<div style="font-size:18px;font-weight:800;color:var(--acc)">${esc(nickOf())}<span style="font-weight:600;color:var(--ink)">님</span></div>` : ""}
-   <div class="k">${S.age}세 · ${S.job === "w" ? "직장인" : "아르바이트"} · ${S.home === "s" ? "자취" : "본가"}</div>
-   <div class="k" style="margin-top:8px">10년 뒤 모일 돈${R.debt0 ? " (대출 뺀 순자산)" : ""}</div><div class="big" id="bigAmt" style="font-size:40px;color:var(--acc);white-space:nowrap">${wonW(Y[10].t)}</div>
-   <div class="s">원금 ${wonW(Y[10].p)} + <span class="${g10 >= 0 ? "gain" : "loss"}">불어난 돈 ${wonW(g10)}</span></div>
-   ${(() => { const C = scen(); return C.n ? `<div class="s" style="margin-top:4px">기록대로 가면 <b>${wonW(C.act[10])}</b> · <span class="${C.act[10] - C.plan[10] >= 0 ? "gain" : "loss"}">계획보다 ${sgW(C.act[10] - C.plan[10])}</span></div>` : ""; })()}</div>
-   <button class="ghost" id="goSet" aria-label="내 정보 설정" style="border:0;background:none">${ICON}</button></div>
+  const C0 = scen(), hr = (l, v, cl) => `<div style="display:flex;justify-content:space-between;gap:12px;padding:3px 0"><span style="color:var(--mute)">${l}</span><b class="${cl || ""}" style="font-variant-numeric:tabular-nums;white-space:nowrap">${v}</b></div>`;
+  $("p-home").innerHTML = `<div style="margin:0 -18px;padding:20px 18px 18px;background:var(--top)">
+   <div class="row" style="align-items:flex-start"><div>
+    ${nickOf() ? `<div style="font-size:19px;font-weight:800;color:var(--acc)">${esc(nickOf())}<span style="font-weight:600;color:var(--ink)">님</span></div>` : ""}
+    <div style="font-size:17px;color:var(--mute);font-weight:600">${S.age}세 · ${S.job === "w" ? "직장인" : "아르바이트"} · ${S.home === "s" ? "자취" : "본가"}</div></div>
+    <button class="ghost" id="goSet" aria-label="내 정보 설정" style="border:0;background:none">${ICON}</button></div>
+   <div style="text-align:center;margin-top:14px">
+    <div style="font-size:16px;color:var(--mute)">10년 뒤 모일 돈${R.debt0 ? " (대출 뺀 순자산)" : ""}</div>
+    <div class="big" id="bigAmt" style="font-size:40px;color:var(--acc);white-space:nowrap;margin-top:2px">${wonW(Y[10].t)}</div></div>
+   <div style="max-width:330px;margin:12px auto 0;font-size:15.5px">
+    ${hr("넣은 돈 (원금)", wonW(Y[10].p))}${hr("불어난 돈", sgW(g10), g10 >= 0 ? "gain" : "loss")}
+    ${C0.n ? `<div style="border-top:1px dashed var(--line);margin:6px 0 3px"></div>${hr("기록대로 가면", wonW(C0.act[10]))}${hr("계획보다", sgW(C0.act[10] - C0.plan[10]), C0.act[10] - C0.plan[10] >= 0 ? "gain" : "loss")}` : ""}</div></div>
   ${ownCard()}${debtCard()}
   <div class="card"><div class="row"><b>10년 자산 그래프</b><span class="k">5년 뒤 <b style="color:var(--ink)">${wonW(Y[5].t)}</b></span></div><div id="chart" style="margin-top:6px"></div>
    <div class="s" style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:4px"><span><i class="lg" style="background:var(--c2)"></i>넣은 돈(원금)</span><span><i class="lg" style="background:var(--mark)"></i>불어난 돈</span><span><i class="lg" style="background:var(--up);border-radius:50%"></i>실제 기록</span>${R.debt0 ? `<span style="color:var(--dn)">┅ 대출</span>` : ""}</div></div>
